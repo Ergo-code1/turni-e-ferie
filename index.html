@@ -325,6 +325,17 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 .archip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 8px;font-size:12px}
 .archip i{width:10px;height:10px;border-radius:3px;background:var(--ac)}
 .archip input{border:0;background:none;padding:2px;width:auto;min-width:60px;font-size:12px}
+@media (max-width:700px){
+ #hrt,#hrt tbody,#hrt tr,#hrt td{display:block;width:auto}
+ #hrt tr:first-child{display:none}
+ #hrt tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--panel,transparent)}
+ #hrt td{border:0!important;padding:4px 0!important;white-space:normal!important;text-align:left!important;position:static!important}
+ #hrt td.name:first-child{font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px!important}
+ #hrt td[data-l]::before{content:attr(data-l);display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+ #hrt button{margin:6px 0 0!important;white-space:normal}
+ #hrt td [data-pfc]{display:block;width:100%}
+ .hrbad ul{padding-left:18px;margin:4px 0}
+}
 </style>
 
 </head><body>
@@ -463,7 +474,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.4.0",APP_REV_DATE="01/12/2026";
+const APP_REV="16.4.1",APP_REV_DATE="01/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1431,18 +1442,18 @@ async function pushOn(quiet){try{
  const d={pid:tokId(),t:FV.arrayUnion(t),at:FV.serverTimestamp()};
  await TFD.fb.db.doc(NC.tok+"/"+uid).set(d,{merge:true});
  if(old&&old!==t)TFD.fb.db.doc(NC.tok+"/"+uid).update({t:FV.arrayRemove(old)}).catch(()=>{});
- localStorage.setItem(pushKey(),t);if(!quiet)toast("Notifiche attivate su questo dispositivo");comRender()
+ localStorage.setItem(pushKey(),t);localStorage.setItem("tf-pwant-"+uid,"1");if(!quiet)toast("Notifiche attivate su questo dispositivo");comRender()
 }catch(e){console.warn("push",e);if(!quiet)toast("Attivazione non riuscita: "+(e&&e.message||e),8000)}}
 async function pushDrop(){try{const t=localStorage.getItem(pushKey());if(!t||!fbOn())return;localStorage.removeItem(pushKey());
  await TFD.fb.db.doc(NC.tok+"/"+TFD.fb.auth.currentUser.uid).update({t:firebase.firestore.FieldValue.arrayRemove(t)});
  try{const m=await needFcm();await m.deleteToken()}catch(e){}}catch(e){console.warn("push",e)}}
-async function pushOff(){await pushDrop();toast("Notifiche disattivate su questo dispositivo");comRender()}
+async function pushOff(){try{localStorage.removeItem("tf-pwant-"+TFD.fb.auth.currentUser.uid)}catch(e){}await pushDrop();toast("Notifiche disattivate su questo dispositivo");comRender()}
 
 // --- comunicazioni ---
-function comStart(){if(!fbOn()||!LOGGED||COMK===LOGGED+comOn())return;if(!comOn()){if(COMOFF)COMOFF();COMOFF=null;COM={};COMK=LOGGED+false;setTimeout(()=>{modFlush();if(ntfOn()&&tokId()&&localStorage.getItem(pushKey())&&pushSup()&&Notification.permission==="granted")pushOn(true);else pushAsk()},3000);return}COMK=LOGGED+true;if(COMOFF)COMOFF();COM={};
+function comStart(){if(!fbOn()||!LOGGED||COMK===LOGGED+comOn())return;if(!comOn()){if(COMOFF)COMOFF();COMOFF=null;COM={};COMK=LOGGED+false;setTimeout(()=>{modFlush();if(ntfOn()&&tokId()&&(localStorage.getItem(pushKey())||localStorage.getItem("tf-pwant-"+TFD.fb.auth.currentUser.uid))&&pushSup()&&Notification.permission==="granted")pushOn(true);else pushAsk()},3000);return}COMK=LOGGED+true;if(COMOFF)COMOFF();COM={};
  const c=TFD.fb.db.collection(NC.com),q=comSend()||LOGGED==="a"?c:c.where("rc","array-contains",myPid());
  COMOFF=q.onSnapshot(sn=>{sn.docChanges().forEach(x=>{if(x.type==="removed")delete COM[x.doc.id];else COM[x.doc.id]=Object.assign({id:x.doc.id},x.doc.data({serverTimestamps:"estimate"}))});comBadge();if(tab==="com")comRender()},e=>console.warn("comunicazioni",e));
- setTimeout(()=>{modFlush();if(ntfOn()&&tokId()&&localStorage.getItem(pushKey())&&pushSup()&&Notification.permission==="granted")pushOn(true);else pushAsk()},3000)}
+ setTimeout(()=>{modFlush();if(ntfOn()&&tokId()&&(localStorage.getItem(pushKey())||localStorage.getItem("tf-pwant-"+TFD.fb.auth.currentUser.uid))&&pushSup()&&Notification.permission==="granted")pushOn(true);else pushAsk()},3000)}
 // prima volta dopo l'accesso: chiede una sola volta se attivare le notifiche (poi resta il pulsante nella scheda Avvisi)
 function pushAsk(){try{if(!ntfOn()||!tokId()||!fbOn()||localStorage.getItem(pushKey())||localStorage.getItem("tf-pask-"+TFD.fb.auth.currentUser.uid))return;
  const ios=isIOS()&&!isStand();if(!ios&&(!pushSup()||Notification.permission!=="default"))return;
@@ -1460,7 +1471,7 @@ function comRender(){if(!$("clist"))return;const pid=rcId(),cs=comSend();$("clis
  // stato notifiche
  const ps=$("pushs"),tid=ntfOn()&&tokId();$("pushc").hidden=!tid;
  if(tid){const on=!!localStorage.getItem(pushKey())&&pushSup()&&Notification.permission==="granted",den=pushSup()&&Notification.permission==="denied";
-  ps.innerHTML=on?`<p>✅ Attive: ricevi un avviso per richieste, esiti, modifiche ai tuoi turni e comunicazioni.</p><button id="pushx">Disattiva su questo dispositivo</button>`
+  ps.innerHTML=on?`<p>✅ Attive: ricevi un avviso per richieste, esiti, modifiche ai tuoi turni e comunicazioni.</p><button id="pushx">Disattiva su questo dispositivo</button><p class="muted" style="margin:6px 0 0">Se esci e rientri con lo stesso account restano attive.</p>`
    :`<p class="muted">${den?"Le notifiche sono bloccate per questo sito: riattivale dalle impostazioni del browser, poi premi Attiva.":isIOS()&&!isStand()?"Su iPhone le notifiche arrivano solo se apri l'app dalla schermata Home: in Safari tocca Condividi → Aggiungi alla schermata Home, poi apri l'app da lì e premi Attiva.":"Ricevi un avviso anche ad app chiusa."}</p><button class="pri" id="pusho">Attiva notifiche</button>`;
   if($("pusho"))$("pusho").onclick=()=>pushOn(false);if($("pushx"))$("pushx").onclick=()=>pushOff()}
  // nuova comunicazione
@@ -1910,7 +1921,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
       if(c)conf=`<span class="hrok">✓</span> <span class="muted">${fmt(c.at)} · ${c.by}</span>${P.scad&&c.at>Y+"-"+P.scad?` <span class="hrlate">confermato in ritardo</span>`:""}${can?` <button class="ghost" data-pfr="${r.id}">Annulla</button>`:""}`;
       else conf=`<span class="hrno">✕</span> Piano non confermato`+(can?` <button data-pfc="${r.id}" style="margin-left:8px">Conferma piano ferie ${Y}</button>`:"");
       const ris=!c?'<span class="muted">–</span>':d.length?`<div class="hrbad"><strong>Piano non rispettato</strong>${full&&rs!=="–"?" · responsabile: "+rs:""}<ul>${d.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:'<span class="hrgood">Piano rispettato</span>';
-      return `<tr><td class="name">${r.name}${mine.includes(r.id)&&me?` <button class="ghost" data-pfv="${r.id}" style="margin-left:6px" title="Anomalie del piano in questo momento">Verifica</button>`:""}</td>${full?`<td class="name" style="font-weight:400">${rs}</td>`:""}<td class="name" style="font-weight:400;white-space:normal">${conf}</td><td class="name" style="font-weight:400;white-space:normal">${ris}</td></tr>`}).join(""):`<tr><td colspan="4" class="muted">Nessun ente con persone.</td></tr>`);
+      return `<tr><td class="name">${r.name}${mine.includes(r.id)&&me?` <button class="ghost" data-pfv="${r.id}" style="margin-left:6px" title="Anomalie del piano in questo momento">Verifica</button>`:""}</td>${full?`<td class="name" data-l="Responsabile" style="font-weight:400">${rs}</td>`:""}<td class="name" data-l="Piano confermato" style="font-weight:400;white-space:normal">${conf}</td><td class="name" data-l="Rispetto del piano" style="font-weight:400;white-space:normal">${ris}</td></tr>`}).join(""):`<tr><td colspan="4" class="muted">Nessun ente con persone.</td></tr>`);
     $("hrt").querySelectorAll("[data-pfv]").forEach(b=>b.onclick=()=>pfVerify(+b.dataset.pfv,Y));
     $("hrt").querySelectorAll("[data-pfc]").forEach(b=>b.onclick=()=>pfConfirm(+b.dataset.pfc,Y));
     $("hrt").querySelectorAll("[data-pfr]").forEach(b=>b.onclick=()=>confirm2(b,()=>{delete S.pf[pfK(+b.dataset.pfr,Y)];save();toast("Conferma annullata");render()}));
