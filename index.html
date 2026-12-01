@@ -432,6 +432,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
         <div class="row"><label>Inizia dal<input type="date" id="vnew"></label><label>Fino al<input type="date" id="vnewto"></label><button class="pri" id="vadd" style="align-self:flex-end">Crea copiando quella selezionata</button></div><span class="muted">Fino al vuoto = da quella data in poi. Con una data di fine, dopo torna a valere il giro precedente.</span>
       </div>
     </div></details>
+<details class="fold" id="acgen"><summary><span>Genera turni</span></summary><div class="fb"><div id="genb"></div></div></details>
 </section>
 
 
@@ -447,7 +448,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="15.9.9",APP_REV_DATE="26/11/2026";
+const APP_REV="16.0.0",APP_REV_DATE="01/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -994,10 +995,13 @@ function applyRules(p,day,s){const r=ruleHit(p,day,s);return r?r.code:s}
 const P0C=new Map();const clrPC=()=>P0C.clear();
 function plan0(p,day){const ck=p.id+"|"+day;let v=P0C.get(ck);if(v===undefined){v=plan0x(p,day);P0C.set(ck,v)}return v}
 function plan0x(p,day){const s0=plan0b(p,day);return (profAt(p,day)==="none"||!p.rep||(p.in&&day<p.in)||S.fest.includes(day))?s0:applyRules(p,day,s0)}
+function pgAt(p,day){const a=p.pg;if(!a||!a.length)return null;let r=null;for(const g of a)if(g.from<=day&&(!g.to||day<=g.to)&&(!r||g.from>r.from))r=g;return r}
+function pgCode(g,day){const L=g.w.length,k=Math.floor(Math.round((D(monday(day))-D(monday(g.from)))/864e5)/7);return g.w[(((k+g.s)%L)+L)%L][(D(day).getDay()+6)%7]||"R"}
 function plan0b(p,day){
   const pf=profAt(p,day);
   if(pf==="none"||!p.rep||(p.in&&day<p.in))return "R";
   if(S.fest.includes(day))return "R";
+  {const g=pgAt(p,day);if(g)return pgCode(g,day)}
   const v=verOf(versOf(p),day),dow=D(day).getDay();
   if(v.auto)return "R";
   if(v.uni)return dow===6?(v.sab||"R"):dow===0?(v.dom||"R"):v.t;
@@ -1013,7 +1017,7 @@ function plan0b(p,day){
 }
 const CUS=()=>S.reparti.some(r=>r.chiu)?["CU"]:[];
 // Nota del giro (es. orario) per il giorno: solo se il turno viene dal giro, senza modifiche a mano
-function giroNote(p,day){if(p&&p.dn&&p.dn[day]!=null)return p.dn[day];if(!p||!p.rep||S.ov[p.id+"|"+day]||(p.in&&day<p.in)||S.fest.includes(day)||profAt(p,day)!=="standard")return "";
+function giroNote(p,day){if(p&&p.dn&&p.dn[day]!=null)return p.dn[day];if(!p||!p.rep||S.ov[p.id+"|"+day]||(p.in&&day<p.in)||S.fest.includes(day))return "";if(pgAt(p,day)){const rh=ruleHit(p,day,plan0b(p,day));return rh&&rh.nt||""}if(profAt(p,day)!=="standard")return "";
  const rh=ruleHit(p,day,plan0b(p,day));if(rh)return rh.nt||"";const v=verOf(versOf(p),day);if(!v||v.auto||v.uni||!(v.weeks||[]).length)return "";const L=v.weeks.length,w=v.weeks[((wkIx(v,day)+offAt(p,v,day))%L+L)%L];
  return (w&&w.nt&&w.nt[D(day).getDay()])||""}
 const canNote=p=>!ro&&p&&(!me||me===p.id||isAppr(p.id));
@@ -1026,7 +1030,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-dns],[data
 const OFFC=["R","MA","L","F","DS","CM","AS"];
 // Riposo compensativo: sabato lavorato -> venerdì prima; domenica lavorata -> lunedì dopo
 function rcDay(p,day){
-  const dow=D(day).getDay();if(dow!==5&&dow!==1)return false;{const vv=p.rep&&verOf(versOf(p),day);if(vv&&vv.norc)return false}
+  const dow=D(day).getDay();if(dow!==5&&dow!==1)return false;if(pgAt(p,day)||pgAt(p,add(day,dow===5?1:-1)))return false;{const vv=p.rep&&verOf(versOf(p),day);if(vv&&vv.norc)return false}
   if(OFFC.includes(plan0(p,day)))return false;
   const we=add(day,dow===5?1:-1),o=S.ov[p.id+"|"+we],ws=o==="RC"?"R":o||plan0(p,we);
   return !OFFC.includes(ws)&&ws!=="RC";
@@ -1037,7 +1041,7 @@ const shift=(p,day)=>{if(day<APP0)return "";const k=p.id+"|"+day,o=S.ov[k]||hOf(
 // Niente effetti sul passato: prima di una modifica alla pianificazione (giro, profilo, regole) salva in S.hist
 // i turni dei giorni passati (da inizio anno precedente a ieri) che la modifica cambierebbe
 // Annulla: prima di ogni modifica su una sola persona salvo com'era (piano, giro, regole, cambi, storico dei giorni passati)
-const UNDO={},GUNDO={},UF=["prof","off","rules","chg","in","rep"];
+const UNDO={},GUNDO={},UF=["prof","off","rules","chg","in","rep","pg"];
 function snapP(p){const pre=p.id+"|",h={};for(const k in S.hist)if(k.startsWith(pre))h[k]=S.hist[k];(UNDO[p.id]=UNDO[p.id]||[]).push({f:JSON.parse(JSON.stringify(UF.reduce((o,k)=>(o[k]=p[k],o),{}))),h,t:Date.now()});if(UNDO[p.id].length>10)UNDO[p.id].shift()}
 function undoP(id){const p=person(id),st=UNDO[id];if(!p||!st||!st.length)return;const u=st.pop(),pre=id+"|";
  UF.forEach(k=>{if(u.f[k]===undefined)delete p[k];else p[k]=u.f[k]});for(const k of Object.keys(S.hist))if(k.startsWith(pre)&&!(k in u.h))delete S.hist[k];Object.assign(S.hist,u.h);clrPC();
@@ -1078,6 +1082,63 @@ const PW0="123";
 const genPw=()=>"Turni-"+String(Math.floor(1000+Math.random()*9000));
 const userOf=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,".").replace(/^\.|\.$/g,"");
 function giroOpts(p,day){const v=verOf(versOf(p),day);return v&&!v.uni&&!v.auto?(v.weeks||[]).map((w,i)=>[i,"S"+(i+1)+" · "+(LAB[w.t]||w.t)+(w.sab||w.dom?" + WE":"")]):[]}
+const GEN_G=["G","G","G","G","G","R","R"],GDN=["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
+function pgHtml(p){if(!inGrid(p))return "";const g=pgAt(p,todayIso),nx=(p.pg||[]).filter(x=>x.from>todayIso).sort((a,b)=>a.from<b.from?-1:1)[0];
+ const t=x=>`<strong>${esc(x.n||"Schema")}</strong> dal ${fmt(x.from)}${x.to?" al "+fmt(x.to):""}${x.w.length>1?" · parte da S"+(x.s+1):""}`;
+ return `<div class="acc"><span class="cl">Turni</span><span>${g?"Ora: "+t(g):'<span class="muted">Segue il giro del reparto.</span>'}</span>${nx?`<span>Poi: ${t(nx)}</span>`:""}<span class="muted">Si cambiano da Turni &gt; Genera turni.</span></div>`}
+let GEN=null;
+function genCodes(r){const c=["G","M","P","N","SV","MSV","PSV"];if(r&&r.chiu)c.push("CU");c.push("R");return c}
+function genRender(){const box=$("genb");if(!box)return;const reps=RP().filter(r=>!isAutoRep(r));if(!reps.length){box.innerHTML='<p class="muted">Nessun reparto da pianificare.</p>';return}
+ if(!GEN||!reps.some(r=>r.id===GEN.rep)){const nm=add(monday(todayIso),7);GEN={rep:(reps.find(r=>r.id===giroRep)||reps[0]).id,sch:"",n:"",w:[GEN_G.slice()],sel:[],st:{},from:nm,to:"",pw:0}}
+ const R=S.reparti.find(r=>r.id===GEN.rep),SC=R.schemi||[],CO=genCodes(R),L=GEN.w.length;
+ const ppl=S.people.filter(p=>p.rep===R.id&&inGrid(p)).sort(pOrd);GEN.sel=GEN.sel.filter(id=>ppl.some(p=>p.id===id));
+ const sel=GEN.sel.map(person),f0=monday(GEN.from),nw=Math.min(26,GEN.pw||Math.max(4,L)),days=[];for(let i=0;i<nw*7;i++)days.push(add(f0,i));
+ const newC=(p,day)=>{if(GEN.to&&day>GEN.to)return null;if(S.fest.includes(day)||(p.in&&day<p.in))return "R";const k=Math.floor(Math.round((D(monday(day))-D(f0))/864e5)/7);return GEN.w[((k+(GEN.st[p.id]||0))%L+L)%L][(D(day).getDay()+6)%7]||"R"};
+ const cell=c=>`<td class="c ${c}">${TXT[c]||(c==="R"?"·":c)}</td>`;
+ const act=S.people.filter(p=>p.rep===R.id&&(p.pg||[]).some(g=>!g.to||g.to>=todayIso));
+ box.innerHTML=`<p class="muted" style="margin-top:-6px">Crea uno schema di settimane, scegli le persone e da quale settimana parte ognuna, guarda l'anteprima e applica. Chi ha turni generati non segue il giro del reparto. I giorni passati, le ferie e le modifiche fatte a mano sulla griglia restano.</p>
+ <div class="row"><label>Reparto<select id="gnrep">${opt(String(R.id),Object.fromEntries(reps.map(r=>[r.id,r.name])))}</select></label>
+ <label>Schema<select id="gnsch"><option value="">— nuovo schema —</option>${SC.map(x=>`<option value="${x.id}"${String(x.id)===String(GEN.sch)?" selected":""}>${esc(x.n)} (${x.w.length} sett.)</option>`).join("")}</select></label></div>
+ <div class="row"><label style="flex:1">Nome schema<input id="gnn" maxlength="40" value="${esc(GEN.n)}" placeholder="es. 3 turni con weekend"></label><label>Settimane<input type="number" id="gnl" min="1" max="52" value="${L}" style="width:80px"></label></div>
+ <div class="scroll"><table class="gck"><tr><th></th>${GDN.map(x=>`<th>${x}</th>`).join("")}<th></th></tr>${GEN.w.map((w,i)=>`<tr><td class="name">S${i+1}</td>${w.map((c,j)=>`<td class="c ${c}" style="padding:2px"><select data-gw="${i}_${j}" style="min-width:52px;padding:2px;background:transparent;color:inherit;border:0;font:inherit">${CO.map(k=>`<option value="${k}"${k===c?" selected":""}>${k==="R"?"Riposo":k}</option>`).join("")}</select></td>`).join("")}<td><select data-gf="${i}" aria-label="Riempi lun–ven S${i+1}" style="padding:2px"><option value="">lun–ven…</option>${CO.filter(k=>k!=="R").map(k=>`<option value="${k}">${LAB[k]||k}</option>`).join("")}</select></td></tr>`).join("")}</table></div>
+ <div class="row" style="margin-top:6px"><button id="gnsave">${GEN.sch?"Salva modifiche allo schema":"Salva schema"}</button>${GEN.sch?'<button id="gnsnew">Salva come nuovo</button><button id="gndel">Elimina schema</button>':""}</div>
+ <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><strong>Persone</strong> <button class="ghost" id="gnall">${sel.length===ppl.length?"Togli tutti":"Seleziona tutti"}</button>${L>1&&sel.length>1?' <button class="ghost" id="gnsca">Sfalsa (S1, S2, S3…)</button>':""}
+ <div class="chips" style="margin-top:6px">${ppl.map(p=>`<label class="chip"><input type="checkbox" data-gp="${p.id}"${GEN.sel.includes(p.id)?" checked":""}>${esc(p.name)}</label>`).join("")||'<span class="muted">Nessuna persona.</span>'}</div>
+ ${L>1&&sel.length?`<div class="pf" style="margin-top:8px">${sel.map(p=>`<label>${esc(p.name)} parte da<select data-gs="${p.id}">${GEN.w.map((_,i)=>`<option value="${i}"${(GEN.st[p.id]||0)===i?" selected":""}>S${i+1}</option>`).join("")}</select></label>`).join("")}</div>`:""}</div>
+ <div class="row" style="margin-top:10px"><label>Dal (lunedì)<input type="date" id="gnf" value="${f0}"></label><label>Fino al<input type="date" id="gnt" value="${GEN.to}"></label><label>Settimane di anteprima<input type="number" id="gnpw" min="1" max="26" value="${nw}" style="width:80px"></label></div><span class="muted">Fino al vuoto = da lì in poi. Con una data di fine, dopo torna a valere quello che c'era prima.</span>
+ ${sel.length?`<div style="margin-top:12px"><strong>Anteprima</strong> <span class="muted">dal ${fmt(f0)} al ${fmt(days[days.length-1])} · i festivi sono a riposo; il bordo rosso indica un turno diverso da quello di adesso</span>
+ <div class="scroll" style="margin-top:6px"><table class="gck"><tr><th class="name"></th>${days.map(d=>`<th${D(d).getDay()===1?' style="border-left:2px solid var(--line)"':""}>${"DLMMGVS"[D(d).getDay()]}<br>${+d.slice(8)}</th>`).join("")}</tr>${sel.map(p=>`<tr><td class="name">${esc(p.name)}</td>${days.map(d=>{const c=newC(p,d),o=plan(p,d);if(c==null)return cell(o);return `<td class="c ${c}${c!==o?" bad":""}" title="${fmt(d)} · nuovo: ${LAB[c]||c} · adesso: ${LAB[o]||o}">${TXT[c]||(c==="R"?"·":c)}</td>`}).join("")}</tr>`).join("")}</table></div>
+ <div class="row" style="margin-top:8px"><button class="pri" id="gnapp">Applica a ${sel.length} ${sel.length===1?"persona":"persone"}</button></div></div>`:""}
+ ${act.length?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><strong>Turni generati in ${esc(R.name)}</strong>${act.map(p=>(p.pg||[]).map((g,i)=>[g,i]).filter(([g])=>!g.to||g.to>=todayIso).map(([g,i])=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>${esc(p.name)} · <strong>${esc(g.n||"Schema")}</strong> dal ${fmt(g.from)}${g.to?" al "+fmt(g.to):""}${g.w.length>1?" · S"+(g.s+1):""}</span><button class="ghost" data-gx="${p.id}_${i}" aria-label="Togli">✕</button></div>`).join("")).join("")}<span class="muted">Togliendo una riga la persona torna al giro del reparto da quella data (i giorni passati restano).</span></div>`:""}`;
+ const re=()=>genRender(),q=x=>box.querySelector(x),qa=x=>box.querySelectorAll(x);
+ q("#gnrep").onchange=e=>{GEN.rep=+e.target.value;GEN.sel=[];GEN.st={};GEN.sch="";re()};
+ q("#gnsch").onchange=e=>{const x=SC.find(z=>String(z.id)===e.target.value);GEN.sch=x?x.id:"";GEN.n=x?x.n:"";GEN.w=x?JSON.parse(JSON.stringify(x.w)):[GEN_G.slice()];GEN.st={};re()};
+ q("#gnn").oninput=e=>{GEN.n=e.target.value};
+ q("#gnl").onchange=e=>{const n=Math.max(1,Math.min(52,+e.target.value||1));while(GEN.w.length<n)GEN.w.push(GEN_G.slice());GEN.w.length=n;for(const k in GEN.st)if(GEN.st[k]>=n)GEN.st[k]=0;re()};
+ qa("[data-gw]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.gw.split("_").map(Number);GEN.w[i][j]=x.value;re()});
+ qa("[data-gf]").forEach(x=>x.onchange=()=>{if(!x.value)return;const i=+x.dataset.gf;for(let j=0;j<5;j++)GEN.w[i][j]=x.value;re()});
+ const keep=asNew=>{const n=(GEN.n||"").trim();if(!n)return toast("Dai un nome allo schema");R.schemi=R.schemi||[];let x=!asNew&&R.schemi.find(z=>z.id===GEN.sch);if(!x){x={id:Math.max(0,...R.schemi.map(z=>z.id))+1};R.schemi.push(x)}x.n=n;x.w=JSON.parse(JSON.stringify(GEN.w));GEN.sch=x.id;save();toast("Schema salvato in "+R.name);re()};
+ q("#gnsave").onclick=()=>keep(false);if(q("#gnsnew"))q("#gnsnew").onclick=()=>keep(true);
+ if(q("#gndel"))q("#gndel").onclick=()=>confirm2(q("#gndel"),()=>{R.schemi=(R.schemi||[]).filter(z=>z.id!==GEN.sch);GEN.sch="";save();toast("Schema eliminato (i turni già applicati restano)");re()});
+ q("#gnall").onclick=()=>{GEN.sel=sel.length===ppl.length?[]:ppl.map(p=>p.id);re()};
+ if(q("#gnsca"))q("#gnsca").onclick=()=>{GEN.sel.forEach((id,k)=>GEN.st[id]=k%L);re()};
+ qa("[data-gp]").forEach(c=>c.onchange=()=>{const id=+c.dataset.gp;GEN.sel=GEN.sel.filter(x=>x!==id);if(c.checked)GEN.sel.push(id);re()});
+ qa("[data-gs]").forEach(x=>x.onchange=()=>{GEN.st[+x.dataset.gs]=+x.value;re()});
+ q("#gnf").onchange=e=>{if(!e.target.value)return;const m=monday(e.target.value);if(m<monday(todayIso)){toast("Si parte al massimo da questa settimana");return re()}GEN.from=m;if(GEN.to&&GEN.to<m)GEN.to="";re()};
+ q("#gnt").onchange=e=>{const t=e.target.value;if(t&&t<f0){toast("La fine è prima dell'inizio");return re()}GEN.to=t;re()};
+ q("#gnpw").onchange=e=>{GEN.pw=Math.max(1,Math.min(26,+e.target.value||4));re()};
+ if(q("#gnapp"))q("#gnapp").onclick=()=>confirm2(q("#gnapp"),()=>{const nm=(GEN.n||"").trim()||(SC.find(z=>z.id===GEN.sch)||{}).n||"Schema",to=GEN.to||null;
+   freezePast(sel,()=>{for(const p of sel){const old=(p.pg||[]).map(g=>Object.assign({},g)),out=[];
+     for(const g of old){if(g.to&&g.to<f0){out.push(g);continue}
+       if(g.from<f0)out.push(Object.assign({},g,{to:add(f0,-1)}));
+       if(to&&(!g.to||g.to>to)){const nf=add(to,1)>g.from?add(to,1):g.from,L2=g.w.length,k=Math.floor(Math.round((D(monday(nf))-D(monday(g.from)))/864e5)/7);const t=Object.assign({},g,{from:nf,s:(((g.s+k)%L2)+L2)%L2});if(monday(nf)!==nf){t.from=nf}out.push(t)}}
+     out.push(Object.assign({from:f0,w:JSON.parse(JSON.stringify(GEN.w)),s:GEN.st[p.id]||0,n:nm},to?{to}:{}));
+     p.pg=out.sort((a,b)=>a.from<b.from?-1:1);if(p.prof==="none")p.prof="giornata"}});
+   for(const p of sel)logIt(p.id,`turni "${nm}" dal ${fmt(f0)}${to?" al "+fmt(to):""}${L>1?", parte da S"+((GEN.st[p.id]||0)+1):""}`);
+   save();toast("Turni applicati a "+sel.length+(sel.length===1?" persona":" persone"));render()});
+ qa("[data-gx]").forEach(b=>b.onclick=()=>confirm2(b,()=>{const [id,i]=b.dataset.gx.split("_").map(Number),p=person(id),g=p.pg[i];
+   freezePast([p],()=>{if(g.from<todayIso)g.to=add(todayIso,-1);else p.pg.splice(i,1);if(!p.pg.length)delete p.pg});logIt(id,`turni "${g.n||"schema"}" tolti`);save();toast("Tolto: "+p.name.split(" ")[0]+" torna al giro del reparto");render()}));
+}
 function chgHtml(p){if(!p.rep||lvl(p)>=3&&profAt(p,todayIso)==="none"&&!(p.chg||[]).length)return "";const f=d=>D(d).toLocaleDateString("it-IT",{day:"numeric",month:"short",year:"numeric"}),cs=[...(p.chg||[])].sort((a,b)=>a.from<b.from?-1:1);
  const d0=(window._chd||{})[p.id]||todayIso,go=giroOpts(p,d0),cur=giroIx(p,d0),col=S.people.filter(q=>q.id!==p.id&&q.rep===p.rep&&inGrid(q)&&giroIx(q,d0)!=null);
  return `<div class="acc"><span class="cl">Cambio giro / piano da una data (solo questa persona)</span>${cs.length?cs.map(c=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>Dal <strong>${f(c.from)}</strong>${c.ingr?" (ingresso)":""}${c.prof?" · "+(PROF[c.prof]||PROF0[c.prof]||c.prof):""}${c.s!=null?" · giro S"+(c.s+1):""}${c.seg?` <span class="muted">come ${esc(c.seg)}</span>`:""}</span><button class="ghost" data-cd="${p.id}" data-cf="${c.from}" aria-label="Togli cambio">✕</button></div>`).join(""):'<span class="muted">Nessun cambio programmato. Il giro e il piano valgono come impostati sopra.</span>'}${p.in?`<span class="muted">In forza dal ${f(p.in)}.</span>`:""}
@@ -1625,6 +1686,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
 
   if(tab==="imp"||tab==="turni"){
     document.querySelectorAll(".adm").forEach(e=>e.hidden=(!!me||!!ro)&&!(e.classList.contains("pfest")&&feFlag()));if(festOnly())document.querySelectorAll("#v-imp > details:not(#fdfest)").forEach(e=>e.hidden=true);$("impnote").hidden=!(me||ro);$("impnote").textContent=(me||ro)?(festOnly()?"Puoi modificare solo i giorni festivi.":(planR()?"Pianificatore · ":"")+"Puoi modificare giro, turno default, regole e persone solo di: "+RP().map(r=>r.name).join(", ")+"."):"";
+    if(tab==="turni"&&$("acgen").open)genRender();
     if(!RP().some(r=>r.id===giroRep))giroRep=(RP()[0]||{}).id;
     const GR=S.reparti.find(r=>r.id===giroRep);
     $("grep").innerHTML=RP().map(r=>`<option value="${r.id}">${r.name}${S.drafts[r.id]&&JSON.stringify(S.drafts[r.id])!==JSON.stringify(r.versions)?" (modifiche in bozza)":""}</option>`).join("");$("grep").value=String(giroRep);
@@ -1686,10 +1748,10 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
      $("gpnote").textContent=`Settimane dal ${fmt(add(m0,-28))} al ${fmt(add(m0,34))}: evidenziata la settimana del ${fmt(m0)} (data di inizio scelta sopra). La tendina accanto al nome indica quale settimana del giro (S1, S2…) fa la persona ${inV?"nella settimana evidenziata":"questa settimana"}: se la cambi, tutto il suo giro si sposta di conseguenza e dalla settimana dopo prosegue con la successiva.`;
      $("gppl").innerHTML=grp.length?grp.map(p=>{const cur=(((wkR+offAt(p,v,inV?add(m0,6):todayIso))%W)+W)%W;let cells="";for(let k=-4;k<=4;k++){const m=add(m0,k*7),r=wkOf(p,m);if(!r){cells+=`<span class="gw" title="Settimana del ${fmt(m)}">–<b>·</b><i class="gwd">${+m.slice(8)}/${+m.slice(5,7)}</i></span>`;continue}
         const we=r.w.sab||r.w.dom;cells+=`<span class="gw ${r.w.t}${k?"":" now"}${k<0?" past":""}" title="Settimana del ${fmt(m)}${we?" · weekend: sabato "+(LAB[r.w.sab]||"riposo")+", domenica "+(LAB[r.w.dom]||"riposo"):""}">${r.i<0?"⟳":"S"+(r.i+1)}<b>${r.w.t}</b><i>${we?"WE":"&nbsp;"}</i><i class="gwd">${+m.slice(8)}/${+m.slice(5,7)}</i></span>`}
-       if(p.prof==="giornata"||p.prof==="giornataSV")return `<div class="gprow"><span class="gpn">${p.name}</span><span class="muted" style="grid-column:2/-1">Profilo ${PROF[p.prof]}: lavora lun–ven 8–17 e non segue il giro. Per farla ruotare cambia il profilo in "Turno standard" qui a fianco.</span></div>`;
+       if(pgAt(p,inV?m0:todayIso))return `<div class="gprow"><span class="gpn">${p.name}</span><span class="muted" style="grid-column:2/-1">Turni assegnati da "Genera turni": non segue il giro del reparto.</span></div>`;if(p.prof==="giornata"||p.prof==="giornataSV")return `<div class="gprow"><span class="gpn">${p.name}</span><span class="muted" style="grid-column:2/-1">Profilo ${PROF[p.prof]}: lavora lun–ven 8–17 e non segue il giro. Per farla ruotare cambia il profilo in "Turno standard" qui a fianco.</span></div>`;
        return `<div class="gprow"><span class="gpn">${p.name}</span><label class="gpo">${refLab}<select id="go${p.id}" data-go="${p.id}">${opt(String(cur),Object.fromEntries(v.weeks.map((_,i)=>[i,"S"+(i+1)])))}</select></label><div class="gws">${cells}</div></div>`}).join(""):'<p class="muted">Nessuna persona a turni in questo reparto.</p>';
      {// Verifica semplice: nella settimana della data scelta, i turni effettivi rispettano il giro?
-      const c0=monday(gChk||todayIso),days=[0,1,2,3,4,5,6].map(k=>add(c0,k)),pp=grp.filter(p=>p.prof!=="giornata"&&p.prof!=="giornataSV"&&p.prof!=="none"&&inGrid(p));let nb=0;
+      const c0=monday(gChk||todayIso),days=[0,1,2,3,4,5,6].map(k=>add(c0,k)),pp=grp.filter(p=>!pgAt(p,c0)&&p.prof!=="giornata"&&p.prof!=="giornataSV"&&p.prof!=="none"&&inGrid(p));let nb=0;
       const exp=(p,day)=>{if(S.fest.includes(day))return "R";const r=wkOf(p,c0);if(!r)return null;return applyRules(p,day,expW(p,r.w,D(day).getDay(),day))};
       const rows=pp.map(p=>`<tr><td class="name">${esc(p.name)}</td>${days.map(day=>{const a=shift(p,day),e=exp(p,day),ab=OFFC.includes(a)&&a!=="R"||absent(p,day),rc=a==="R"&&!S.ov[p.id+"|"+day]&&!hOf(p.id+"|"+day)&&rcDay(p,day),ok=e==null||ab||rc||a===e;if(!ok)nb++;
         return `<td class="c ${a}${ok?"":" bad"}" title="${fmt(day)} · effettivo: ${LAB[a]||a}${e?" · giro: "+(LAB[e]||e):""}">${TXT[a]||(a==="R"?"·":a)}${ok?"":`<small>giro ${e==="R"?"riposo":e}</small>`}</td>`}).join("")}</tr>`).join("");
@@ -1706,16 +1768,14 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     const ini=n=>n.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase();
     $("ppl").innerHTML=`<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px"><strong>Nuova persona</strong><div class="pf" style="margin-top:6px"><label class="wide">Nome e cognome<input id="padd" placeholder="Nome e cognome"></label>
      <label>Reparto<select id="pnr">${opt(String(window._pnr||(me?giroRep:(repF||(S.reparti[0]||{}).id))),Object.fromEntries(RP().map(r=>[r.id,r.name])))}</select></label><label>Ingresso dal<input type="date" id="pnd" value="${window._pnd||todayIso}"></label>
-     <label>Piano turni<select id="pnp">${opt("standard",PROF)}</select></label>
-     ${(()=>{const rp=+(window._pnr||(me?giroRep:(repF||(S.reparti[0]||{}).id))),d=window._pnd||todayIso,v=verOf((S.reparti.find(r=>r.id===rp)||{}).versions||S.versions,d),ws=v&&!v.uni&&!v.auto?(v.weeks||[]):[],col=S.people.filter(q=>q.rep===rp&&inGrid(q)&&giroIx(q,d)!=null);
-       return `<label>Settimana del giro di ingresso<select id="pns">${ws.length?ws.map((w,i)=>`<option value="${i}">S${i+1} · ${LAB[w.t]||w.t}${w.sab||w.dom?" + WE":""}</option>`).join(""):'<option value="">—</option>'}</select></label><label>Oppure segui il giro di<select id="pnc"><option value="">—</option>${col.map(q=>`<option value="${q.id}">${esc(q.name)} (S${giroIx(q,d)+1})</option>`).join("")}</select></label>`})()}</div>
-     <span class="muted">Prima della data di ingresso non ha turni. Dalla settimana di ingresso fa la settimana del giro scelta e poi prosegue con le successive.</span><div class="row" style="margin-top:6px"><button class="pri" id="paddb">Aggiungi persona</button></div></div>
+</div>
+     <span class="muted">Entra in giornata dal lunedì al venerdì, sabato e domenica a riposo. I turni si assegnano da Turni &gt; Genera turni.</span><div class="row" style="margin-top:6px"><button class="pri" id="paddb">Aggiungi persona</button></div></div>
     <div class="pgrid">${PL.map(p=>{const hi=lvl(p)>=3;return `<article class="pc lv${lvl(p)}">
       <header><span class="av">${ini(p.name)}</span><input id="pn${p.id}" data-n="${p.id}" value="${p.name.replace(/"/g,"&quot;")}" aria-label="Nome"><span class="lvp">${lvName(p)}</span><button class="ghost" data-up="${p.id}" aria-label="Sposta su ${p.name}" title="Sposta su">▲</button><button class="ghost" data-dn="${p.id}" aria-label="Sposta giù ${p.name}" title="Sposta giù">▼</button><button class="ghost" data-rm="${p.id}" aria-label="Togli ${p.name}">✕</button></header>
       <div class="pf">
         <label>Livello<select id="pl${p.id}" data-p="${p.id}" data-f="lvl">${opt(String(lvl(p)),Object.fromEntries(S.levels.map((n,i)=>[i+1,n]).filter(([k])=>planOnly()?+k===lvl(p):!me||k<lvl(person(me)))))}</select></label>
         <label>Reparto<select id="pr${p.id}" data-p="${p.id}" data-f="rep">${opt(String(p.rep||0),Object.assign(hi?{0:"Nessuno"}:{},Object.fromEntries(RP().map(r=>[r.id,r.name]))))}</select></label>${areasOf(p.rep).length?`<label>Area<select id="pa${p.id}" data-p="${p.id}" data-f="area">${opt(String(p.area||0),Object.assign({0:"—"},Object.fromEntries(areasOf(p.rep).map(a=>[a.id,a.name]))))}</select></label>`:""}
-        <label class="wide">Piano turni<select id="pp${p.id}" data-p="${p.id}" data-f="prof">${opt(p.prof,hi?{...PROF0,...PROF}:PROF)}</select></label>
+        ${hi?`<label class="wide">Piano turni<select id="pp${p.id}" data-p="${p.id}" data-f="prof">${opt(p.prof,{...PROF0,...PROF})}</select></label>`:""}
         ${inGrid(p)?`<label class="chk wide"><input type="checkbox" id="psw${p.id}" data-sw="${p.id}"${p.sw?" checked":""}> Può chiedere smart working</label>`:""}
       </div>
       ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-pvw="${p.id}"${pVw(p)?" checked":""}> <span><strong>Diritti da visualizzatore</strong> · vede tutti gli enti, i veri motivi delle assenze e le ore di tutti</span></label>`}
@@ -1723,7 +1783,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
       ${planOnly()?"":`<label class="chk wide pianf"><input type="checkbox" id="ppi${p.id}" data-pian="${p.id}"${p.pian?" checked":""}> <span><strong>Pianificatore</strong> · vede Turni (Montastampi, Regole, Giro turni) e Impostazioni solo degli enti scelti</span></label>${p.pian?`<div class="chips"><span class="cl">Pianifica</span>${S.reparti.map(r=>`<label class="chip"><input type="checkbox" id="ppr${p.id}_${r.id}" data-ppr="${p.id}" value="${r.id}"${(pianOf(p)||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>`:""}`}
       ${lvl(p)>1||(p.reps||[]).length?`<div class="chips"><span class="cl">Responsabile anche di</span>${RP().filter(r=>r.id!==p.rep).map(r=>`<label class="chip"><input type="checkbox" id="ps${p.id}_${r.id}" data-seg="${p.id}" value="${r.id}"${(p.reps||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")||'<span class="muted">—</span>'}</div>`:""}
       <div class="chips"><span class="cl">Può vedere</span>${RP().map(r=>`<label class="chip"><input type="checkbox" id="pv${p.id}_${r.id}" data-see="${p.id}" value="${r.id}"${seeOf(p).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>
-      ${chgHtml(p)}
+      ${pgHtml(p)}
       ${ruleHtml(p)}
       ${accHtml(p)}
     </article>`}).join("")||'<p class="muted">Nessuna persona trovata.</p>'}</div>`;
@@ -1735,8 +1795,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     $("ppl").querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>mv(+b.dataset.up,-1));$("ppl").querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>mv(+b.dataset.dn,1));
     $("ppl").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>confirm2(b,()=>{const id=+b.dataset.rm;S.people=S.people.filter(p=>p.id!==id);S.reqs=S.reqs.filter(r=>r.pid!==id);for(const k in S.ov)if(k.startsWith(id+"|"))delete S.ov[k];save();fillWho();toast("Persona tolta");render()}));
     $("pnr").onchange=e=>{window._pnr=+e.target.value;const k=$("padd").value;render();$("padd").value=k};$("pnd").onchange=e=>{window._pnd=e.target.value||todayIso;const k=$("padd").value;render();$("padd").value=k};
-    $("paddb").onclick=()=>{const v=$("padd").value.trim();if(!v)return toast("Scrivi il nome");const nrep=+$("pnr").value,nd=$("pnd").value||todayIso;{const rp=S.reparti.find(r=>r.id===nrep);if(isAutoRep(rp))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali")}{const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;const cid=+$("pnc").value,c=cid&&person(cid);let pf=$("pnp").value,sv=$("pns").value,sx=sv===""?null:+sv,seg;if(c){sx=giroIx(c,nd);seg=c.name;pf=profAt(c,nd)}
-      const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:pf,off:0,rep:nrep,in:nd,chg:[Object.assign({from:nd,prof:pf,ingr:true},sx!=null?{s:sx}:{},seg?{seg}:{})],acc:{user:u,must:true,tmp:PW0}};
+    $("paddb").onclick=()=>{const v=$("padd").value.trim();if(!v)return toast("Scrivi il nome");const nrep=+$("pnr").value,nd=$("pnd").value||todayIso;{const rp=S.reparti.find(r=>r.id===nrep);if(isAutoRep(rp))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali")}{const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:"giornata",off:0,rep:nrep,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};
       S.people.push(np);window._pnd=null;save();fillWho();toast(`Persona aggiunta · utente ${u}, password ${PW0}`)}render()};
     $("ppl").querySelectorAll("[data-seg]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.seg),v=+c.value;p.reps=(p.reps||[]).filter(x=>x!==v);if(c.checked)p.reps.push(v);save();toast("Reparti seguiti aggiornati");render()});
     $("ppl").querySelectorAll("[data-see]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.see),v=+c.value;let a=seeOf(p).filter(x=>x!==v);if(c.checked)a.push(v);p.see=a;save();toast("Visibilità aggiornata")});
@@ -2318,7 +2377,7 @@ function tfAfter(){
  tfStatus();
 }
 msInit();rulInit();
-["acms","acrul","acgiro"].forEach(id=>$(id).addEventListener("toggle",()=>{if($(id).open)render()}));
+["acms","acrul","acgiro","acgen"].forEach(id=>$(id).addEventListener("toggle",()=>{if($(id).open)render()}));
 
 render();
 let BOOTP;{let k0=null;try{k0=localStorage.getItem("tf-login")}catch(e){}if(!k0&&!FIREBASE_CONFIG)showLogin()}
