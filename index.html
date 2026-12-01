@@ -94,6 +94,7 @@ tr.rep td{background:var(--we);font-weight:600;text-align:left;padding:0 8px;hei
 .ro{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--l);color:var(--lfg)}
 .prow label,.wkrow label{min-width:0}.prow select,.wkrow select{width:100%;min-width:0;text-overflow:ellipsis}
 .ore{width:100%}.ore th,.ore td{padding:4px 8px;height:auto;min-width:0;white-space:nowrap}.ore td{font-family:var(--mono);font-size:12px;text-align:right}.ore th{text-align:right}.ore th.name,.ore td.name{text-align:left}
+.hrok{color:#1d7a4a;font-weight:700}.hrno{color:#b3261e;font-weight:700}.hrlate{display:inline-block;padding:2px 8px;border-radius:6px;background:#c26a00;color:#fff;font-weight:700;font-size:12px}.hrgood{display:inline-block;padding:3px 10px;border-radius:6px;background:#d8f1e3;color:#1d7a4a;font-weight:600}.hrbad{text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;white-space:normal;padding:6px 10px;border-radius:6px;background:#fbe0de;color:#8c1d18;border-left:4px solid #b3261e}.hrbad ul{margin:4px 0 0 18px;padding:0}.hryr{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;background:var(--accent,#1f4fa3);color:#fff;font-size:12px;font-weight:700;vertical-align:1px}.hrph{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-4px 0 14px}.hryrsel{display:flex;align-items:center;gap:8px}.hryrsel strong{font-size:18px;min-width:44px;text-align:center}.hrpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}.hrpc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card,#fff)}.hrpc h4{margin:0 0 12px;font-size:14px;display:flex;align-items:center;gap:8px}.hri{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#e8eefb;color:#1f4fa3;font-size:13px;font-weight:700}.hrf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.hrf>label{font-size:13px;color:var(--muted,#5b6475)}.hrin{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg,#fff);overflow:hidden}.hrin input{border:0!important;width:64px;padding:7px 8px;text-align:right;font:600 15px system-ui;background:transparent;box-shadow:none!important}.hrin em{font-style:normal;font-size:12px;color:var(--muted,#5b6475);padding:0 10px 0 2px;white-space:nowrap}.hrrg{display:inline-flex;align-items:center;gap:6px}.hrrg input{width:62px;text-align:center}.hrpc h4 .hrsw{flex-direction:row!important;margin:0 0 0 auto!important;white-space:nowrap}.hrsw input{margin:0!important}.hrsw{margin-left:auto;display:inline-flex!important;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted,#5b6475);cursor:pointer}.hrsw input{width:16px;height:16px;accent-color:#1d7a4a}.hroff .hrf{opacity:.4;pointer-events:none}.hrx{margin:6px 0 0;font-size:12px;color:var(--muted,#5b6475);line-height:1.4}
 .ore input{width:80px;text-align:right;padding:4px 6px}.neg{color:var(--rcfg)}
 .prow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 80px;gap:8px;align-items:end;padding:8px 0;border-top:1px solid var(--line)}
 @media (max-width:520px){.prow{grid-template-columns:1fr 1fr}.prow strong{grid-column:1/-1}}
@@ -333,6 +334,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
   <button role="tab" data-t="mese" aria-selected="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><span>Anno</span></button>
   <button role="tab" data-t="ore" aria-selected="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Ore</span></button>
   <button role="tab" data-t="turni" aria-selected="false" id="tabturni"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3.5 3.5-3.5 3.5"/><path d="M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5"/></svg><span>Turni</span><span class="bdg" id="bdgt" hidden></span></button>
+  <button role="tab" data-t="hr" aria-selected="false" id="tabhr" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="3.5" width="16" height="17" rx="2.5"/></svg><span>HR</span></button>
   <button role="tab" data-t="imp" aria-selected="false" id="tabimp"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Impostazioni</span></button>
 </div>
 <div class="top"><div class="warn" id="arcban" hidden style="margin:0 0 8px"></div>
@@ -370,6 +372,12 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
   </div>
 </section>
 
+<section id="v-hr" hidden><div class="card">
+<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0" id="hrtit">Piani ferie</h2><div class="row"><button id="hyprev" aria-label="Anno precedente">‹</button><strong id="hylab"></strong><button id="hynext" aria-label="Anno successivo">›</button></div></div>
+<p class="muted" id="hrinfo" style="margin-top:-4px"></p>
+<div class="scroll"><table class="ore" id="hrt"></table></div>
+<details class="fold" id="hrpd" style="margin-top:14px"><summary><span id="hrpsum">Parametri del piano ferie</span></summary><div class="fb" id="hrp"></div></details>
+</div></section>
 <section id="v-imp" hidden>
 <p class="muted" id="impnote" hidden></p>
 <details class="fold adm" id="fdrep"><summary><span>Reparti</span></summary><div class="fb"><p class="muted" style="margin-top:-6px">Ogni persona vede solo il proprio reparto. Togli la spunta «Visualizzatori» per nascondere un reparto agli utenti in sola lettura.</p><div id="reps"></div><div class="row" style="margin-top:8px"><input id="radd" placeholder="Nome reparto" style="flex:1;min-width:0"><button id="raddb">Aggiungi reparto</button></div></div></details>
@@ -448,7 +456,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.0.0",APP_REV_DATE="01/12/2026";
+const APP_REV="16.1.0",APP_REV_DATE="01/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -667,7 +675,7 @@ function applyLogin(k){LOGGED=k;sel=[];SCRT=true;GX.a=GX.b=0;cur.y=new Date().ge
  if(k==="a"){me=0;ro=false}else if(k[0]==="p"){me=+k.slice(1);ro=false}else{me=0;ro=+k.slice(1)}
  const adm=k==="a";$("whol").hidden=!adm;$("whoname").hidden=adm;
  $("whoname").textContent=adm?"":(k[0]==="p"?person(me).name:(S.viewers.find(v=>v.id===ro)||{}).name||"");
- if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet()))tab="persone";
+ if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab()))tab="persone";
  $("lgc").hidden=true;fillWho();render();
  if(me&&person(me).acc&&person(me).acc.must&&!person(me).acc.nopw)pwSheet()}
 function doLogout(){try{localStorage.removeItem("tf-login")}catch(e){}if(FBM&&TFD.fb){TFD.fb.auth.signOut().finally(()=>location.reload());return}LOGGED=null;me=0;ro=false;closeSheet();showLogin()}
@@ -1058,7 +1066,7 @@ const absent=(p,day)=>{const s=shift(p,day),r=reqOf(p.id,day);return ["MA","L","
 const FMTF=new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"short"}),FMTC=new Map();
 const fmt=d=>{let v=FMTC.get(d);if(v===undefined){v=FMTF.format(D(d));FMTC.set(d,v)}return v};
 const isWe=day=>D(day).getDay()%6===0||S.fest.includes(day);
-function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2200)}
+function toast(t,ms){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,ms||2200)}
 const opt=(v,o)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${k===v?" selected":""}>${l}</option>`).join("");
 const person=id=>S.people.find(p=>p.id===id);
 const lvl=p=>p&&p.lvl||1,lvName=p=>S.levels[lvl(p)-1]||"Livello "+lvl(p);
@@ -1071,6 +1079,44 @@ const pianOf=x=>{if(!x||!x.pian)return null;const a=(x.pianR&&x.pianR.length?x.p
 const planR=()=>me?pianOf(person(me)):pianOf(vwr());
 const planOnly=()=>!!planR()&&(!!ro||lvl(person(me))<2);
 const canSet=()=>(!ro&&(!me||lvl(person(me))>=2))||!!planR();
+// HR: spunta su persone e visualizzatori (vedono tutti gli enti e i parametri); l'admin vede sempre.
+// I responsabili (livello 2+) vedono la scheda HR solo per i propri enti: conferma del piano e stato.
+const hrFlag=()=>me?!!(person(me)||{}).hr:ro?!!(vwr()||{}).hr:false;
+const hrOk=()=>(!me&&!ro)||hrFlag();
+const hrMine=()=>me&&lvl(person(me))>=2?segue(person(me)):[];
+const hrTab=()=>hrOk()||hrMine().length>0;
+const HRP0={pctMat:100,pctArr:10,gOn:true,minGg:10,gDal:"01-01",gAl:"12-31",toll:0,scad:"03-31"};
+// Parametri per anno (S.hrpY[anno]); se l'anno non ha parametri propri valgono quelli dell'ultimo anno precedente impostato
+const hrSrc=Y=>{const b=S.hrpY||{};if(b[Y])return[b[Y],Y];const k=Object.keys(b).map(Number).filter(k=>k<Y).sort((a,c)=>a-c).pop();return k?[b[k],k]:[S.hrp||{},null]};
+const hrP=Y=>Object.assign({},HRP0,hrSrc(Y==null?oy:Y)[0]);
+const hrSet=(Y,o)=>{S.hrpY=S.hrpY||{};S.hrpY[Y]=Object.assign(hrP(Y),o);save()};
+const pfK=(rep,Y)=>rep+"_"+Y;
+const pfOf=(rep,Y)=>(S.pf||{})[pfK(rep,Y)]||null;
+const pfPeople=rep=>S.people.filter(p=>inGrid(p)&&p.rep===rep);
+const pfOre=(p,Y)=>{const t=totals(p,Y);return +((t.fer||0)+(t.pend||0)).toFixed(2)};
+const arrOf=(p,Y)=>(p.arr||{})[Y];
+const pfFull=(p,d)=>{const r=reqOf(p.id,d);return shift(p,d)==="F"||(r&&r.tipo==="F"&&r.h===8&&r.st!=="no")};
+const pfResp=rep=>{const c=S.people.filter(x=>lvl(x)>=2&&segue(x).includes(rep));if(!c.length)return[];const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)};
+const pfCanConf=rep=>!ro&&(!me||(lvl(person(me))>=2&&segue(person(me)).includes(rep)));
+const pfLate=(rep,Y)=>{const P=hrP(Y);return !pfOf(rep,Y)&&!!P.scad&&todayIso>Y+"-"+P.scad};
+const h1=x=>(+(+x).toFixed(1)).toLocaleString("it-IT");
+// Controllo dei parametri HR sul piano di un ente: elenco di anomalie
+function pfCheck(rep,Y){const P=hrP(Y),out=[];
+ for(const p of pfPeople(rep)){const mo=(p.monte||{})[Y],ar=arrOf(p,Y)||0,o=pfOre(p,Y);
+  if(mo==null){out.push(p.name+": ferie maturate "+Y+" non inserite");continue}
+  const need=mo*P.pctMat/100+ar*P.pctArr/100;
+  if(need>0&&o<need-0.001)out.push(`${p.name}: pianificate ${h1(o)} h, servono ${h1(need)} h (${P.pctMat}% di ${h1(mo)} h maturate${ar?` + ${P.pctArr}% di ${h1(ar)} h arretrate`:""})`);
+  if(P.gOn!==false&&P.minGg>0){let run=0,best=0;for(let d=Y+"-"+P.gDal,e=Y+"-"+P.gAl;d<=e;d=add(d,1)){if(festDay(p,d)||isWe(d))continue;if(pfFull(p,d)){run++;best=Math.max(best,run)}else run=0}
+   if(best<P.minGg)out.push(`${p.name}: ferie consecutive ${best} gg (minimo ${P.minGg} gg lavorativi tra ${fmt(Y+"-"+P.gDal)} e ${fmt(Y+"-"+P.gAl)})`)}}
+ return out}
+// Dopo la conferma: confronto delle ore con quelle del piano confermato
+function pfDiff(rep,Y){const c=pfOf(rep,Y);if(!c)return null;const P=hrP(Y),out=[],L=pfPeople(rep);
+ for(const p of L){const was=c.tot[p.id],now=pfOre(p,Y);if(was==null){if(now)out.push(p.name+" +"+h1(now)+" h");continue}
+  const d=+(now-was).toFixed(2);if(Math.abs(d)>P.toll)out.push(`${p.name} ${d>0?"+":"−"}${h1(Math.abs(d))} h`)}
+ Object.keys(c.tot).forEach(id=>{if(!L.some(p=>p.id===+id)){const q=person(+id);out.push((q?q.name:"Persona "+id)+" −"+h1(c.tot[id])+" h")}});
+ return out}
+function pfConfirm(rep,Y){const an=pfCheck(rep,Y);if(an.length){const L=[...new Set(an.map(x=>x.split(":")[0]))];toast("Piano non confermabile. Non rispettano i parametri HR: "+L.join(", "),8000);return}
+ S.pf=S.pf||{};S.pf[pfK(rep,Y)]={at:todayIso,by:me&&person(me)?person(me).name:"admin",tot:Object.fromEntries(pfPeople(rep).map(p=>[p.id,pfOre(p,Y)]))};save();toast("Piano ferie "+Y+" confermato");render()}
 const feFlag=()=>me?!!(person(me)||{}).fe:ro?!!(vwr()||{}).fe:false;
 const festOnly=()=>!canSet()&&feFlag();
 const canImp=()=>canSet()||feFlag();
@@ -1263,7 +1309,7 @@ $("accb").onclick=()=>{const u=TFD.fb&&TFD.fb.auth.currentUser;if(!u)return;cons
  ap();$("themeb").onclick=()=>{th=nx[th];try{localStorage.setItem("tf-theme",th)}catch(e){}ap()}}
 fillWho();
 function confirm2(b,fn){if(b.dataset.c){fn()}else{b.dataset.c=1;const t=b.textContent;b.textContent="Conferma?";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent=t}},3000)}}
-$("who").onchange=e=>{const v=e.target.value;me=v[0]==="p"?+v.slice(1):0;ro=v[0]==="v"?+v.slice(1):false;sel=[];MSEL.clear();MON=false;if(TFD.live&&TFD.kind==="firebase")fbApply();if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet()))tab="persone";closeSheet();render()};
+$("who").onchange=e=>{const v=e.target.value;me=v[0]==="p"?+v.slice(1):0;ro=v[0]==="v"?+v.slice(1):false;sel=[];MSEL.clear();MON=false;if(TFD.live&&TFD.kind==="firebase")fbApply();if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab()))tab="persone";closeSheet();render()};
 $("prev").onclick=()=>{if(!beforeApp(cur.y,cur.m)&&beforeApp(cur.y+(cur.m===0?-1:0),(cur.m+11)%12))return toast("L'app parte da ottobre "+APP0Y);GX.a=GX.b=0;cur.m--;if(cur.m<0){cur.m=11;cur.y--}if(!me)closeSheet();render()};
 $("next").onclick=()=>{GX.a=GX.b=0;cur.m++;if(cur.m>11){cur.m=0;cur.y++}if(!me)closeSheet();render()};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==="ore"||tab==="mese")repsOn();closeSheet();render()});
@@ -1541,7 +1587,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
   const{y,m}=cur,n=new Date(y,m+1,0).getDate();
   $("tabimp").hidden=!canImp();$("tabturni").hidden=!canSet();document.querySelector('.tabs button[data-t="ore"]').hidden=!oreOk();document.querySelector('.tabs button[data-t="mese"]').hidden=!annoOk();$("repl").hidden=!!me;$("expb").hidden=!canExp();
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
-  ["persone","mese","ore","imp","turni"].forEach(t=>$("v-"+t).hidden=t!==tab);
+  ["persone","mese","ore","imp","turni","hr"].forEach(t=>$("v-"+t).hidden=t!==tab);$("tabhr").hidden=!hrTab();
   $("mlabel").textContent=new Date(y,m,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
   $("gtitle").textContent=me?`${lvName(person(me))}${inGrid(person(me))?" · tocca i giorni sulla tua riga per chiedere ferie o permessi":" · senza piano turni"}${approvers(person(me)).length?"":""}${S.people.some(q=>q.id!==me&&isAppr(q.id))?"; tocca la riga di chi gestisci per cambiargli il turno":""}`:ro?"Sola lettura: puoi vedere tutto ma non modificare":"Tocca le celle per la modifica manuale";
 
@@ -1649,13 +1695,51 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     $("year").innerHTML=out;
   }
 
+  if(tab==="hr"){const Y=oy,P=hrP(Y),full=hrOk(),mine=hrMine();$("hylab").textContent=Y;
+    $("hyprev").onclick=()=>{if(oy<=APP0Y)return;oy--;render()};$("hynext").onclick=()=>{oy++;render()};
+    $("hrtit").textContent=full?"Piani ferie":"Piano ferie dei miei enti";
+    $("hrinfo").textContent=`Ore da pianificare: ${P.pctMat}% delle ferie maturate nell'anno + ${P.pctArr}% del residuo anni precedenti`+(P.gOn!==false&&P.minGg?` · almeno ${P.minGg} gg lavorativi consecutivi tra ${fmt(Y+"-"+P.gDal)} e ${fmt(Y+"-"+P.gAl)}`:"")+(P.scad?` · conferma entro il ${fmt(Y+"-"+P.scad)}`:"")+".";
+    const reps=S.reparti.filter(r=>!isAutoRep(r)&&pfPeople(r.id).length&&(full||mine.includes(r.id)));
+    $("hrt").innerHTML=`<tr><th class="name">Ente</th>${full?'<th class="name">Responsabile</th>':""}<th class="name">Piano confermato</th><th class="name">Rispetto del piano</th></tr>`+(reps.length?reps.map(r=>{const c=pfOf(r.id,Y),d=pfDiff(r.id,Y),rs=pfResp(r.id).map(x=>x.name).join(", ")||"–",can=pfCanConf(r.id),late=pfLate(r.id,Y);
+      let conf;
+      if(c)conf=`<span class="hrok">✓</span> <span class="muted">${fmt(c.at)} · ${c.by}</span>${P.scad&&c.at>Y+"-"+P.scad?` <span class="hrlate">confermato in ritardo</span>`:""}${can?` <button class="ghost" data-pfr="${r.id}">Annulla</button>`:""}`;
+      else conf=`<span class="hrno">✕</span> Piano non confermato`+(can?` <button data-pfc="${r.id}" style="margin-left:8px">Conferma piano ferie ${Y}</button>`:"");
+      const ris=!c?'<span class="muted">–</span>':d.length?`<div class="hrbad"><strong>Piano non rispettato</strong>${full&&rs!=="–"?" · responsabile: "+rs:""}<ul>${d.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:'<span class="hrgood">Piano rispettato</span>';
+      return `<tr><td class="name">${r.name}</td>${full?`<td class="name" style="font-weight:400">${rs}</td>`:""}<td class="name" style="font-weight:400;white-space:normal">${conf}</td><td class="name" style="font-weight:400;white-space:normal">${ris}</td></tr>`}).join(""):`<tr><td colspan="4" class="muted">Nessun ente con persone.</td></tr>`);
+    $("hrt").querySelectorAll("[data-pfc]").forEach(b=>b.onclick=()=>pfConfirm(+b.dataset.pfc,Y));
+    $("hrt").querySelectorAll("[data-pfr]").forEach(b=>b.onclick=()=>confirm2(b,()=>{delete S.pf[pfK(+b.dataset.pfr,Y)];save();toast("Conferma annullata");render()}));
+    $("hrpd").hidden=!full;
+    if(full){const md=v=>{if(!v)return"";const[m,d]=v.split("-");return d+"/"+m},from=hrSrc(Y)[1];
+    $("hrpsum").innerHTML=`Parametri del piano ferie <span class="hryr">${Y}</span>`;
+    const num=(k,u,x)=>`<span class="hrin"><input type="number" min="0" ${x||""} data-hp="${k}" value="${P[k]}"><em>${u}</em></span>`,dt=k=>`<span class="hrin"><input type="text" inputmode="numeric" data-hd="${k}" value="${md(P[k])}" placeholder="gg/mm"></span>`;
+    $("hrp").innerHTML=`<div class="hrph"><div class="hryrsel"><button id="hpyp" aria-label="Anno precedente">‹</button><strong>${Y}</strong><button id="hpyn" aria-label="Anno successivo">›</button></div>
+     <span class="muted">${from===Y?"Parametri impostati per il "+Y:from?"Valgono i parametri del "+from+": modificando un valore crei quelli del "+Y:"Valori di serie: modificando un valore crei quelli del "+Y}</span></div>
+     <div class="hrpg">
+      <section class="hrpc"><h4><span class="hri">%</span>Ore da pianificare</h4>
+       <div class="hrf"><label>Ferie maturate nell'anno</label>${num("pctMat","%",'max="100"')}</div>
+       <div class="hrf"><label>Residuo anni precedenti</label>${num("pctArr","%",'max="100"')}</div>
+       <p class="hrx">Esempio: 160 h maturate + 40 h di residuo → da pianificare <strong>${h1(160*P.pctMat/100+40*P.pctArr/100)} h</strong></p></section>
+      <section class="hrpc${P.gOn===false?" hroff":""}"><h4><span class="hri">▦</span>Ferie consecutive<label class="hrsw" title="Attiva o disattiva la regola"><input type="checkbox" id="hrgon"${P.gOn!==false?" checked":""}><span>${P.gOn!==false?"Attiva":"Disattivata"}</span></label></h4>
+       <div class="hrf"><label>Minimo</label>${num("minGg","giorni lav.")}</div>
+       <div class="hrf"><label>Periodo</label><span class="hrrg">${dt("gDal")}<span>→</span>${dt("gAl")}</span></div>
+       <p class="hrx">${P.gOn!==false?"Sabati, domeniche e festivi non interrompono la serie.":"Regola disattivata: le ferie consecutive non vengono controllate."}</p></section>
+      <section class="hrpc"><h4><span class="hri">⏱</span>Scadenza e tolleranza</h4>
+       <div class="hrf"><label>Conferma entro il</label>${dt("scad")}</div>
+       <div class="hrf"><label>Scostamento ammesso</label>${num("toll","h a persona",'step="0.5"')}</div>
+       <p class="hrx">Dopo la conferma, differenze entro questa soglia contano come piano rispettato.</p></section>
+     </div>`;
+    $("hrgon").onchange=e=>{hrSet(Y,{gOn:e.target.checked});toast(e.target.checked?"Regola ferie consecutive attivata":"Regola ferie consecutive disattivata");render()};
+    $("hpyp").onclick=()=>{if(oy<=APP0Y)return;oy--;render()};$("hpyn").onclick=()=>{oy++;render()};
+    $("hrp").querySelectorAll("[data-hp]").forEach(i=>i.onchange=()=>{hrSet(Y,{[i.dataset.hp]:+i.value||0});toast("Parametro "+Y+" salvato");render()});
+    $("hrp").querySelectorAll("[data-hd]").forEach(i=>i.onchange=()=>{const v=i.value.trim();if(!v&&i.dataset.hd==="scad"){hrSet(Y,{scad:""});return render()}const m=/^(\d{1,2})\/(\d{1,2})$/.exec(v);if(!m)return toast("Scrivi la data come gg/mm");hrSet(Y,{[i.dataset.hd]:m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")});toast("Parametro "+Y+" salvato");render()})}
+  }
   if(tab==="ore"){
     const Y=oy;$("ylab").textContent=Y;
     $("yprev").onclick=()=>{if(oy<=APP0Y)return toast("L'app parte da ottobre "+APP0Y);oy--;render()};$("ynext").onclick=()=>{oy++;render()};
     if(oreOwn()){const p=person(me),t=totals(p,Y),f=v=>v?(+v.toFixed(2)).toLocaleString("it-IT"):"–",K=["fer","pend","mal","l104","ea","st","sw","ds","co","tr","cm"];
       $("otitle").textContent="Le mie ore";$("orereps").innerHTML="";
-      $("ore").innerHTML=`<tr><th class="name">Persona</th><th>Ferie e permessi (h)</th><th>In approvazione (h)</th><th>Malattia (gg)</th><th>104 (h)</th><th>Ingr./usc. anticipati (h)</th><th>Straordinari (h)</th><th>Smart working (gg)</th><th>Donazioni (gg)</th><th>Corsi (gg)</th><th>Trasferte (gg)</th><th>Congedo matr. (gg)</th><th>Monte ferie (h)</th><th>Residuo (h)</th></tr><tr><td class="name">${p.name}</td>${K.map(k=>`<td>${f(t[k])}</td>`).join("")}${(()=>{const mo=(p.monte||{})[Y],res=mo==null||t.ag?null:mo-t.fer;return `<td>${mo??"–"}</td><td class="${res<0?"neg":""}">${res==null?"–":res.toLocaleString("it-IT")}</td>`})()}</tr>`;
-      $("onote").textContent="Ferie e permessi approvati nell'anno, quelli ancora da approvare, giorni di malattia, ore di 104 e le altre voci. Residuo = monte ferie dell'anno meno ferie e permessi approvati. Le ferie su sabato, domenica e festivi non sono conteggiate.";
+      $("ore").innerHTML=`<tr><th class="name">Persona</th><th>Ferie e permessi (h)</th><th>In approvazione (h)</th><th>Malattia (gg)</th><th>104 (h)</th><th>Ingr./usc. anticipati (h)</th><th>Straordinari (h)</th><th>Smart working (gg)</th><th>Donazioni (gg)</th><th>Corsi (gg)</th><th>Trasferte (gg)</th><th>Congedo matr. (gg)</th><th>Ferie maturate anno (h)</th><th>Residuo anni prec. (h)</th><th>Residuo (h)</th></tr><tr><td class="name">${p.name}</td>${K.map(k=>`<td>${f(t[k])}</td>`).join("")}${(()=>{const mo=(p.monte||{})[Y],ar=arrOf(p,Y),res=mo==null||t.ag?null:mo+(ar||0)-t.fer;return `<td>${mo??"–"}</td><td>${ar??"–"}</td><td class="${res<0?"neg":""}">${res==null?"–":res.toLocaleString("it-IT")}</td>`})()}</tr>`;
+      $("onote").textContent="Ferie e permessi approvati nell'anno, quelli ancora da approvare, giorni di malattia, ore di 104 e le altre voci. Residuo = ferie maturate nell'anno + residuo anni precedenti − ferie e permessi approvati. Le ferie su sabato, domenica e festivi non sono conteggiate.";
     }else{
     $("otitle").textContent="Ore dell'anno per reparto";
     const all=(me||ro?vis().filter(oreCan):S.people.filter(inGrid)),rps=repsOf(all);
@@ -1666,21 +1750,22 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     $("orereps").querySelectorAll("[data-orr]").forEach(c=>c.onchange=()=>setR([...$("orereps").querySelectorAll("[data-orr]:checked")].map(x=>+x.dataset.orr)));
     if($("orall")){$("orall").onclick=()=>setR(rps.map(r=>r.id));$("ornone").onclick=()=>setR([])}
     const f=v=>v?(+v.toFixed(2)).toLocaleString("it-IT"):"–",K=["fer","pend","mal","l104","ea","st","sw","ds","co","tr","cm"],showM=true,edM=!me&&!ro;
-    let h=`<tr><th class="name">Persona</th><th>Ferie e permessi (h)</th><th>In approvazione (h)</th><th>Malattia (gg)</th><th>104 (h)</th><th>Ingr./usc. anticipati (h)</th><th>Straordinari (h)</th><th>Smart working (gg)</th><th>Donazioni (gg)</th><th>Corsi (gg)</th><th>Trasferte (gg)</th><th>Congedo matr. (gg)</th><th>Monte ferie (h)</th><th>Residuo (h)</th></tr>`;
-    const zero=()=>Object.fromEntries([...K,"mo","res"].map(k=>[k,0])),addT=(a,t,mo,res)=>{K.forEach(k=>a[k]+=t[k]||0);if(mo!=null){a.mo+=mo;a.res+=res}};
-    const trow=(lab,a,cls)=>`<tr class="${cls}"><td class="name"><strong>${lab}</strong></td>${K.map(k=>`<td><strong>${f(a[k])}</strong></td>`).join("")}<td><strong>${f(a.mo)}</strong></td><td class="${a.res<0?"neg":""}"><strong>${a.mo?a.res.toLocaleString("it-IT"):"–"}</strong></td></tr>`;
+    let h=`<tr><th class="name">Persona</th><th>Ferie e permessi (h)</th><th>In approvazione (h)</th><th>Malattia (gg)</th><th>104 (h)</th><th>Ingr./usc. anticipati (h)</th><th>Straordinari (h)</th><th>Smart working (gg)</th><th>Donazioni (gg)</th><th>Corsi (gg)</th><th>Trasferte (gg)</th><th>Congedo matr. (gg)</th><th>Ferie maturate anno (h)</th><th>Residuo anni prec. (h)</th><th>Residuo (h)</th></tr>`;
+    const zero=()=>Object.fromEntries([...K,"mo","ar","res"].map(k=>[k,0])),addT=(a,t,mo,res,ar)=>{K.forEach(k=>a[k]+=t[k]||0);if(mo!=null){a.mo+=mo;a.ar+=ar||0;a.res+=res}};
+    const trow=(lab,a,cls)=>`<tr class="${cls}"><td class="name"><strong>${lab}</strong></td>${K.map(k=>`<td><strong>${f(a[k])}</strong></td>`).join("")}<td><strong>${f(a.mo)}</strong></td><td><strong>${f(a.ar)}</strong></td><td class="${a.res<0?"neg":""}"><strong>${a.mo?a.res.toLocaleString("it-IT"):"–"}</strong></td></tr>`;
     const G=zero();let nR=0;
     for(const r of rps.filter(r=>selR.includes(r.id))){const T=zero();nR++;
-      h+=`<tr class="rep"><td colspan="14"><span class="repn">${r.name}</span></td></tr>`;
+      h+=`<tr class="rep"><td colspan="15"><span class="repn">${r.name}</span></td></tr>`;
       for(const p of sortP(all.filter(p=>(S.reparti.some(x=>x.id===p.rep)?p.rep:-1)===r.id))){
-        const t=totals(p,Y),mo=(p.monte||{})[Y],res=mo==null||t.ag?null:mo-t.fer;addT(T,t,mo,res);addT(G,t,mo,res);
-        h+=`<tr><td class="name">${p.name}</td>${K.map(k=>`<td>${f(t[k])}</td>`).join("")}<td>${edM||edMp(p)?`<input type="number" min="0" step="1" id="mo${p.id}" data-mo="${p.id}" value="${mo??""}" placeholder="ore" aria-label="Monte ferie ${p.name}">`:(mo??"–")}</td><td class="${res<0?"neg":""}">${res==null?"–":res.toLocaleString("it-IT")}</td></tr>`}
+        const t=totals(p,Y),mo=(p.monte||{})[Y],ar=arrOf(p,Y),res=mo==null||t.ag?null:mo+(ar||0)-t.fer;addT(T,t,mo,res,ar);addT(G,t,mo,res,ar);
+        h+=`<tr><td class="name">${p.name}</td>${K.map(k=>`<td>${f(t[k])}</td>`).join("")}<td>${edM||edMp(p)?`<input type="number" min="0" step="1" id="mo${p.id}" data-mo="${p.id}" value="${mo??""}" placeholder="ore" aria-label="Ferie maturate ${p.name}">`:(mo??"–")}</td><td>${edM||edMp(p)?`<input type="number" min="0" step="1" id="ar${p.id}" data-ar="${p.id}" value="${ar??""}" placeholder="ore" aria-label="Residuo anni precedenti ${p.name}">`:(ar??"–")}</td><td class="${res<0?"neg":""}">${res==null?"–":res.toLocaleString("it-IT")}</td></tr>`}
       h+=trow("Totale "+r.name,T,"otot")}
     if(nR>1)h+=trow("Totale reparti selezionati",G,"otot ogt");
-    if(!nR)h+=`<tr><td colspan="14" class="muted">Scegli almeno un reparto.</td></tr>`;
+    if(!nR)h+=`<tr><td colspan="15" class="muted">Scegli almeno un reparto.</td></tr>`;
     $("ore").innerHTML=h;
-    $("ore").querySelectorAll("[data-mo]").forEach(i=>i.onchange=()=>{const p=person(+i.dataset.mo);p.monte=p.monte||{};if(i.value==="")delete p.monte[Y];else p.monte[Y]=+i.value;save();toast("Monte ferie salvato");render()});
-    $("onote").textContent="Residuo = monte ferie dell'anno meno ferie e permessi approvati. Il monte ferie lo inserisce il responsabile delle persone del proprio ente. Le persone non indicate in Impostazioni → Pagina Ore vedono solo le proprie ore.";
+    $("ore").querySelectorAll("[data-mo]").forEach(i=>i.onchange=()=>{const p=person(+i.dataset.mo);p.monte=p.monte||{};if(i.value==="")delete p.monte[Y];else p.monte[Y]=+i.value;save();toast("Ferie maturate salvate");render()});
+    $("ore").querySelectorAll("[data-ar]").forEach(i=>i.onchange=()=>{const p=person(+i.dataset.ar);p.arr=p.arr||{};if(i.value==="")delete p.arr[Y];else p.arr[Y]=+i.value;save();toast("Residuo anni precedenti salvato");render()});
+    $("onote").textContent="Residuo = ferie maturate nell'anno + residuo anni precedenti − ferie e permessi approvati. Maturate e residuo anni precedenti li inserisce il responsabile delle persone del proprio ente. Le persone non indicate in Impostazioni → Pagina Ore vedono solo le proprie ore.";
     }
   }
 
@@ -1779,7 +1864,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
         ${inGrid(p)?`<label class="chk wide"><input type="checkbox" id="psw${p.id}" data-sw="${p.id}"${p.sw?" checked":""}> Può chiedere smart working</label>`:""}
       </div>
       ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-pvw="${p.id}"${pVw(p)?" checked":""}> <span><strong>Diritti da visualizzatore</strong> · vede tutti gli enti, i veri motivi delle assenze e le ore di tutti</span></label>`}
-      ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-fe="${p.id}"${p.fe?" checked":""}> <span><strong>Modifica giorni festivi</strong> · può aggiungere e togliere i festivi (valgono per tutti)</span></label>`}
+      ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-fe="${p.id}"${p.fe?" checked":""}> <span><strong>Modifica giorni festivi</strong> · può aggiungere e togliere i festivi (valgono per tutti)</span></label><label class="chk wide"><input type="checkbox" data-phr="${p.id}"${p.hr?" checked":""}> <span><strong>HR</strong> · vede lo stato dei piani ferie di tutti gli enti e ne imposta i parametri</span></label>`}
       ${planOnly()?"":`<label class="chk wide pianf"><input type="checkbox" id="ppi${p.id}" data-pian="${p.id}"${p.pian?" checked":""}> <span><strong>Pianificatore</strong> · vede Turni (Montastampi, Regole, Giro turni) e Impostazioni solo degli enti scelti</span></label>${p.pian?`<div class="chips"><span class="cl">Pianifica</span>${S.reparti.map(r=>`<label class="chip"><input type="checkbox" id="ppr${p.id}_${r.id}" data-ppr="${p.id}" value="${r.id}"${(pianOf(p)||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>`:""}`}
       ${lvl(p)>1||(p.reps||[]).length?`<div class="chips"><span class="cl">Responsabile anche di</span>${RP().filter(r=>r.id!==p.rep).map(r=>`<label class="chip"><input type="checkbox" id="ps${p.id}_${r.id}" data-seg="${p.id}" value="${r.id}"${(p.reps||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")||'<span class="muted">—</span>'}</div>`:""}
       <div class="chips"><span class="cl">Può vedere</span>${RP().map(r=>`<label class="chip"><input type="checkbox" id="pv${p.id}_${r.id}" data-see="${p.id}" value="${r.id}"${seeOf(p).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>
@@ -1808,6 +1893,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     $("ppl").querySelectorAll("[data-np]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.np);if(c.checked){p.acc.nopw=true;delete p.acc.must;delete p.acc.tmp}else{delete p.acc.nopw;p.acc.must=true;p.acc.tmp=genPw()}logIt(p.id,c.checked?"accesso senza password":"accesso con password");save();toast(c.checked?"Ora entra senza password":"Password provvisoria creata");render()});
     $("ppl").querySelectorAll("[data-ra]").forEach(b=>b.onclick=()=>confirm2(b,()=>{const p=person(+b.dataset.ra);delete p.acc;logIt(p.id,"accesso tolto");save();toast("Accesso tolto");render()}));
     $("ppl").querySelectorAll("[data-pvw]").forEach(c=>c.onchange=()=>{const id=+c.dataset.pvw;MCFG.pmot=(MCFG.pmot||[]).filter(z=>z!==id);if(c.checked)MCFG.pmot.push(id);mSaveCfg();render()});
+ $("ppl").querySelectorAll("[data-phr]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.phr);if(c.checked)p.hr=true;else delete p.hr;save();toast(c.checked?p.name+" è HR":"Spunta HR tolta")});
  $("ppl").querySelectorAll("[data-fe]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.fe);if(c.checked)p.fe=true;else delete p.fe;save();toast(c.checked?p.name+" può modificare i festivi":"Permesso festivi tolto")});
  $("ppl").querySelectorAll("[data-pian]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.pian);p.pian=c.checked;if(c.checked&&!(p.pianR||[]).length)p.pianR=p.rep?[p.rep]:[(S.reparti[0]||{}).id];save();fillWho();toast(c.checked?p.name+" ora è pianificatore":"Funzione pianificatore tolta a "+p.name);render()});
     $("ppl").querySelectorAll("[data-ppr]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.ppr),v=+c.value;let a=(pianOf(p)||[]).filter(x=>x!==v);if(c.checked)a.push(v);if(!a.length){c.checked=true;return toast("Lascia almeno un ente")}p.pianR=a;save();toast("Enti pianificati aggiornati")});
@@ -1858,13 +1944,13 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     if(FBM){const n=fbPending();$("fbsn").textContent=n?n+" da attivare":"tutti attivi";$("fbsb").onclick=()=>fbSync(true)}else $("fbsr").hidden=true;
     {const L=S.people.filter(p=>p.acc).sort((x,y)=>surn(x.name).localeCompare(surn(y.name),"it"));$("codes").innerHTML=L.length?L.map(p=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span>${p.name} <span class="muted">· ${repName(p.rep)}${FBM&&!p.acc.uid?" · da attivare":p.acc.must?" · primo accesso da fare":""}</span></span><span><code>${p.acc.user}</code>${p.acc.email?` <span class="muted">· ${p.acc.email}</span>`:""}</span></div>`).join(""):'<p class="muted">Nessun accesso creato.</p>'}
     if((S.viewers||[]).length)$("codes").insertAdjacentHTML("beforeend",`<div class="cl" style="margin-top:6px">Sola lettura</div>`+[...S.viewers].sort((x,y)=>surn(x.name).localeCompare(surn(y.name),"it")).map(v=>`<div class="row" style="justify-content:space-between;padding:3px 0"><span>${v.name} <span class="muted">· sola lettura${FBM&&!v.uid?" · da attivare":v.must?" · primo accesso da fare":""}</span></span><span><code>${v.fbu||v.user||"—"}</code>${v.email?` <span class="muted">· ${v.email}</span>`:""}</span></div>`).join(""));
-    $("vws").innerHTML=S.viewers.length?S.viewers.map(v=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${v.name} <span class="ro">sola lettura</span></span><button data-vr="${v.id}" aria-label="Togli ${v.name}">✕</button></div>${vAccHtml(v)}<div class="row" style="padding:0 0 8px;gap:10px"><label class="chk"><input type="checkbox" id="vpi${v.id}" data-vpian="${v.id}"${v.pian?" checked":""}> Pianificatore</label><label class="chk"><input type="checkbox" data-vfe="${v.id}"${v.fe?" checked":""}> Modifica festivi</label><label class="chk"><input type="checkbox" data-vmot="${v.id}"${MCFG.vmot.includes(v.id)?" checked":""}> Vede motivi assenza</label><span class="row" style="gap:6px;margin-left:auto"><select id="vtr${v.id}" aria-label="Ente">${S.reparti.filter(r=>!isAutoRep(r)).map(r=>`<option value="${r.id}">${r.name}</option>`).join("")}</select><button data-vtr="${v.id}" title="Diventa persona dell'ente scelto mantenendo nome utente e password">Trasforma in persona</button></span></div>${v.pian?`<div class="chips" style="padding-bottom:8px"><span class="cl">Pianifica</span>${S.reparti.map(r=>`<label class="chip"><input type="checkbox" id="vrp${v.id}_${r.id}" data-vrep="${v.id}" value="${r.id}"${(pianOf(v)||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>`:""}`).join(""):'<p class="muted">Nessun utente in sola lettura.</p>';
+    $("vws").innerHTML=S.viewers.length?S.viewers.map(v=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${v.name} <span class="ro">sola lettura</span></span><button data-vr="${v.id}" aria-label="Togli ${v.name}">✕</button></div>${vAccHtml(v)}<div class="row" style="padding:0 0 8px;gap:10px"><label class="chk"><input type="checkbox" id="vpi${v.id}" data-vpian="${v.id}"${v.pian?" checked":""}> Pianificatore</label><label class="chk"><input type="checkbox" data-vfe="${v.id}"${v.fe?" checked":""}> Modifica festivi</label><label class="chk"><input type="checkbox" data-vhr="${v.id}"${v.hr?" checked":""}> HR</label><label class="chk"><input type="checkbox" data-vmot="${v.id}"${MCFG.vmot.includes(v.id)?" checked":""}> Vede motivi assenza</label><span class="row" style="gap:6px;margin-left:auto"><select id="vtr${v.id}" aria-label="Ente">${S.reparti.filter(r=>!isAutoRep(r)).map(r=>`<option value="${r.id}">${r.name}</option>`).join("")}</select><button data-vtr="${v.id}" title="Diventa persona dell'ente scelto mantenendo nome utente e password">Trasforma in persona</button></span></div>${v.pian?`<div class="chips" style="padding-bottom:8px"><span class="cl">Pianifica</span>${S.reparti.map(r=>`<label class="chip"><input type="checkbox" id="vrp${v.id}_${r.id}" data-vrep="${v.id}" value="${r.id}"${(pianOf(v)||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>`:""}`).join(""):'<p class="muted">Nessun utente in sola lettura.</p>';
     $("vws").querySelectorAll("[data-vmot]").forEach(c=>c.onchange=()=>{const id=+c.dataset.vmot;MCFG.vmot=MCFG.vmot.filter(z=>z!==id);if(c.checked)MCFG.vmot.push(id);mSaveCfg()});
     $("vws").querySelectorAll("[data-vtr]").forEach(b=>b.onclick=()=>confirm2(b,async()=>{const v=S.viewers.find(x=>x.id==b.dataset.vtr);if(!v)return;const rep=+$("vtr"+v.id).value;
    const id=Math.max(0,...S.people.map(p=>p.id))+1,u=v.fbu||v.user;
    if(FBM&&v.uid){if(!TFD.fb)return toast("Collegamento a Firebase non pronto: riprova tra poco");try{await TFD.fb.db.doc("utenti/"+v.uid).set({user:u,pid:id})}catch(e){return toast("Non riuscito: "+(e.code||e.message))}}
    const np={id,name:v.name,prof:"standard",off:0,rep,in:todayIso,chg:[{from:todayIso,prof:"standard",ingr:true}],acc:Object.assign({user:u,must:!!v.must},v.fbu?{fbu:v.fbu}:{},v.uid?{uid:v.uid}:{},v.must?{tmp:PW0}:{})};
-   if(v.fe)np.fe=true;if(v.pian){np.pian=true;if(v.pianR)np.pianR=v.pianR.slice()}
+   if(v.fe)np.fe=true;if(v.hr)np.hr=true;if(v.pian){np.pian=true;if(v.pianR)np.pianR=v.pianR.slice()}
    S.people.push(np);S.viewers=S.viewers.filter(x=>x!==v);
    if(MCFG.vmot.includes(v.id)){MCFG.vmot=MCFG.vmot.filter(x=>x!==v.id);MCFG.pmot=(MCFG.pmot||[]).concat([id]);if(TFD.fb)TFD.fb.db.doc(MCFGD).set(MCFG).catch(()=>{})}
    logIt(id,"da sola lettura a persona di "+repName(rep));save();fillWho();toast(v.name+" ora è persona di "+repName(rep)+" · stesso nome utente ("+u+") e stessa password");render()}));
@@ -1872,6 +1958,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
   if(FBM){const old=v.uid;delete v.uid;v.must=true;if(old&&TFD.fb)TFD.fb.db.doc("utenti/"+old).delete().catch(()=>{});save();toast("Ora elimina l'utente "+u+" in Firebase (Authentication → Users), poi premi Attiva accessi");render();return}
   v.must=true;save();toast("Password riportata a 123 per "+v.name);render()}));
  $("vws").querySelectorAll("[data-vos]").forEach(c=>c.onchange=()=>{const o=new Set(S.oreSee||[]);if(c.checked)o.add(c.dataset.vos);else o.delete(c.dataset.vos);S.oreSee=[...o];save();toast("Salvato");render()});
+ $("vws").querySelectorAll("[data-vhr]").forEach(c=>c.onchange=()=>{const v=S.viewers.find(x=>x.id==c.dataset.vhr);if(c.checked)v.hr=true;else delete v.hr;save();toast(c.checked?v.name+" è HR":"Spunta HR tolta")});
  $("vws").querySelectorAll("[data-vfe]").forEach(c=>c.onchange=()=>{const v=S.viewers.find(x=>x.id==c.dataset.vfe);if(c.checked)v.fe=true;else delete v.fe;save();toast(c.checked?v.name+" può modificare i festivi":"Permesso festivi tolto")});
  $("vws").querySelectorAll("[data-vpian]").forEach(c=>c.onchange=()=>{const v=S.viewers.find(x=>x.id==c.dataset.vpian);v.pian=c.checked;if(v.pian&&!(v.pianR||[]).length)v.pianR=[(S.reparti[0]||{}).id];save();fillWho();toast(c.checked?v.name+" ora è pianificatore":"Funzione pianificatore tolta");render()});
     $("vws").querySelectorAll("[data-vrep]").forEach(c=>c.onchange=()=>{const v=S.viewers.find(x=>x.id==c.dataset.vrep),id=+c.value;let a=(pianOf(v)||[]).filter(x=>x!==id);if(c.checked)a.push(id);if(!a.length){c.checked=true;return toast("Lascia almeno un ente")}v.pianR=a;save();toast("Enti pianificati aggiornati")});
@@ -2369,7 +2456,7 @@ render=function(){render0();try{tfAfter()}catch(e){console.error(e)}};
 function tfAfter(){
  const ar=S.reparti.filter(isAutoRep).filter(repAccess);
  $("acms").hidden=false;
- if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())){tab="persone";return render()}
+ if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())){tab="persone";return render()}
  $("bdgt").hidden=$("bdgms").hidden||$("acms").hidden;$("bdgt").textContent=$("bdgms").textContent;
  tfConfDraw();
  if(tab==="persone"&&repF&&isAutoRep(S.reparti.find(r=>r.id===repF)))$("gtitle").textContent=TFD.pc?"Montastampi: i turni si gestiscono in Turni › Montastampi":"Disponibile solo dal PC (reparto Montastampi)";
