@@ -1,6 +1,6 @@
 // Service worker Turni e Ferie · Ergotech
 // Aumentare REV insieme ad APP_REV (index.html) e a version.json a ogni pubblicazione.
-const REV=29;
+const REV=30;
 const CACHE = "turni-ergotech-r" + REV;
 // Notifiche push (Firebase Cloud Messaging): mostrate dal browser anche ad app chiusa; il tocco apre l'app
 try {
