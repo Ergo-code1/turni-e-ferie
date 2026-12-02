@@ -505,7 +505,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.5.1",APP_REV_DATE="01/12/2026";
+const APP_REV="16.5.2",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -833,7 +833,7 @@ async function fbWrite(st){
  if(!adm0)Object.entries(C.mot).forEach(([id,d])=>{if(!d||byDoc.has(MCOL+"/"+id))return;const need=mLet(st,d.pid,d.rep).filter(u=>!(d.let||[]).includes(u));if(need.length)ops.push(b=>b.update(db.doc(MCOL+"/"+id),{let:FV.arrayUnion(...need)}))});
  for(const [d,x] of byDoc){if(!x.up.length&&!x.rm.length)continue;const ref=db.doc(d);
   ops.push(b=>b.set(ref,x.meta||{},{merge:true}));
-  const pairs=[];x.up.forEach(u=>pairs.push(FPth(u.f),u.v));x.rm.forEach(f=>pairs.push(FPth(f),firebase.firestore.FieldValue.delete()));
+  const pairs=[];x.up.forEach(u=>pairs.push(FPth(u.f),fsEnc(u.v)));x.rm.forEach(f=>pairs.push(FPth(f),firebase.firestore.FieldValue.delete()));
   for(let i=0;i<pairs.length;i+=2000){const part=pairs.slice(i,i+2000);ops.push(b=>b.update(ref,...part))}}
  const lq=LOGQ.slice();lq.forEach(x=>ops.push(b=>b.set(db.doc("registro/"+x.day+"_"+x.rep),{day:x.day,rep:x.rep,e:{[x.k]:Object.assign({},x.e,{txt:mSan(x.e.txt)})}},{merge:true})));
  for(let i=0;i<ops.length;i+=400){const b=db.batch();ops.slice(i,i+400).forEach(o=>o(b));await b.commit()}
@@ -842,8 +842,12 @@ async function fbWrite(st){
  Object.keys(ARC).forEach(y=>{ARC[y]=arcOf(st,+y)});Object.keys(OUT).forEach(y=>{if(OUTA.has(y))OUT[y]=outOf(st,+y)});
 }
 const arcOf=(st,y)=>({reqs:(st.reqs||[]).filter(r=>+ymOf(r.days&&r.days[0]).slice(0,4)===y),ov:Object.fromEntries(Object.entries(st.ov||{}).filter(([k])=>+k.slice(k.indexOf("|")+1,k.indexOf("|")+5)===y))});
-function fbAssemble(){const st=JSON.parse(JSON.stringify(C.cfg||{}));
- st.people=Object.values(C.per).flatMap(d=>Object.values(d.p||{})).map(p=>{delete p._o;return p}).sort(pOrd);
+// Firestore non accetta array dentro array (es. settimane degli schemi turni pg[].w, schemi[].w): in scrittura
+// ogni array annidato diventa {__a:[...]}, in lettura torna array. (16.5.2)
+const fsEnc=v=>Array.isArray(v)?v.map(x=>Array.isArray(x)?{__a:fsEnc(x)}:fsEnc(x)):(v&&typeof v==="object"&&!(v instanceof Date)&&v.constructor===Object)?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fsEnc(x)])):v;
+const fsDec=v=>Array.isArray(v)?v.map(fsDec):(v&&typeof v==="object")?(Object.keys(v).length===1&&Array.isArray(v.__a)?fsDec(v.__a):(Object.keys(v).forEach(k=>v[k]=fsDec(v[k])),v)):v;
+function fbAssemble(){const st=fsDec(JSON.parse(JSON.stringify(C.cfg||{})));
+ st.people=Object.values(C.per).flatMap(d=>Object.values(d.p||{})).map(p=>{p=fsDec(JSON.parse(JSON.stringify(p)));delete p._o;return p}).sort(pOrd);
  st.reqs=Object.values(C.an).flatMap(d=>Object.values(d.r||{}));st.ov={};Object.values(C.an).forEach(d=>Object.assign(st.ov,d.o||{}));
  Object.entries(OUT).forEach(([y,a])=>{if((st.archivi||[]).includes(+y))return;st.reqs.push(...JSON.parse(JSON.stringify(a.reqs)));Object.assign(st.ov,a.ov)});
  const ay=new Set(st.archivi||[]);Object.entries(ARC).forEach(([y,a])=>{if(!ay.has(+y))return;st.reqs.push(...JSON.parse(JSON.stringify(a.reqs)));Object.assign(st.ov,a.ov)});
