@@ -356,6 +356,37 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 .pfr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .pfkp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.pfkp div{font-size:11px;color:var(--muted)}.pfkp b{display:block;font-size:16px;color:var(--ink)}
 .pfsent{text-align:center;padding:40px 16px}
+
+.orgb{position:relative;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);height:calc(100vh - 230px);min-height:380px;overscroll-behavior:contain;cursor:grab;
+ background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:20px 20px}
+#orgt{position:relative;padding:24px 20px 40px;width:max-content;min-width:100%;transform-origin:0 0}
+.orgb.pan{cursor:grabbing;user-select:none}
+#orgw{position:absolute;inset:0;pointer-events:none;overflow:visible}
+ul.ot,ul.ot ul{list-style:none;margin:0;padding:0;display:flex;justify-content:center;align-items:flex-start;gap:18px}
+ul.ot li{display:flex;flex-direction:column;align-items:center}ul.ot ul{margin-top:40px}
+.on{position:relative;z-index:1;width:220px;text-align:left;background:var(--card,#fff);border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;box-shadow:0 2px 0 var(--line);cursor:pointer}
+.on:hover{border-color:var(--accent)}.on.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.on.adm{background:color-mix(in srgb,var(--accent) 12%,var(--card,#fff));border-color:var(--accent)}
+.on.drop{outline:2px dashed var(--accent);outline-offset:4px}
+.on .ol{font-size:11.5px;color:var(--muted)}.on .onm{font-weight:700;line-height:1.2;font-size:15px}
+.on .orr{font-size:12.5px;margin-top:4px}.on .orr b{font-weight:600}
+.on details{margin-top:6px;border-top:1px dashed var(--line);padding-top:5px}
+.on summary{font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;list-style:none}.on summary::-webkit-details-marker{display:none}
+.on summary::before{content:"▸ "}.on details[open] summary::before{content:"▾ "}
+.on .opl{list-style:none;margin:4px 0 0;padding:0;max-height:200px;overflow:auto}
+ul.ot .on ul.opl{display:block;margin:4px 0 0}
+ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px;font-size:12.5px;padding:2px 0}
+.on .opl li span:last-child{color:var(--muted);font-size:11px;white-space:nowrap}
+.ohd{position:absolute;top:-9px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--accent);border:3px solid var(--card,#fff);cursor:grab;z-index:2}
+.orgx{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.orgp{position:sticky;top:8px;max-height:calc(100vh - 230px);overflow:auto}
+@media(max-width:900px){.orgx{grid-template-columns:minmax(0,1fr)}.orgb{height:62vh}.orgp{position:static;max-height:none}}
+.orgp h3{margin:0 0 2px;font-size:17px}.orgp label.l{display:block;font-size:12px;font-weight:600;margin:10px 0 4px}
+.orgp .pl{list-style:none;margin:4px 0 0;padding:0}
+.orgp .pl li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.orgp .pl select{width:auto;font-size:13px;padding:2px 4px}
+.orgwarn{font-size:12px;padding:8px 10px;border-radius:8px;background:#fff4d6;color:#8a6400;margin-top:10px}
+.orgtb{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 </style>
 
 </head><body>
@@ -366,6 +397,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
   <button role="tab" data-t="ore" aria-selected="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Ore</span></button>
   <button role="tab" data-t="turni" aria-selected="false" id="tabturni"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5l3.5 3.5-3.5 3.5"/><path d="M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5"/></svg><span>Turni</span><span class="bdg" id="bdgt" hidden></span></button>
   <button role="tab" data-t="pfe" aria-selected="false" id="tabpfe" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.5 15l2.5 2.5 4.5-5"/></svg><span>Piano ferie</span><span class="bdg" id="bdgpfe" hidden></span></button>
+  <button role="tab" data-t="org" aria-selected="false" id="taborg" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="5" rx="1.2"/><rect x="2.5" y="16.5" width="6" height="5" rx="1.2"/><rect x="15.5" y="16.5" width="6" height="5" rx="1.2"/><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5"/></svg><span>Organigramma</span></button>
   <button role="tab" data-t="hr" aria-selected="false" id="tabhr" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="3.5" width="16" height="17" rx="2.5"/></svg><span>HR</span></button>
   <button role="tab" data-t="com" aria-selected="false" id="tabcom" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Avvisi</span><span class="bdg" id="bdgc" hidden></span></button>
   <button role="tab" data-t="imp" aria-selected="false" id="tabimp"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Impostazioni</span></button>
@@ -414,6 +446,14 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
   <div class="col"><div class="card" id="pfem"><h2>Il mio piano ferie</h2><div id="pfemb"></div></div><div class="card" id="pfea"><h2 id="pfeat">Piani da approvare</h2><div id="pfeab"></div></div></div>
 </section>
 <section id="v-pfsent" class="main" hidden><div class="card pfsent" style="grid-column:1/-1"><div style="font-size:40px">📨</div><h2 id="pfst2" style="margin:8px 0"></h2><p class="muted" id="pfsp" style="margin:0"></p></div></section>
+
+<section id="v-org" class="main" hidden>
+  <div class="card" style="grid-column:1/-1">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Organigramma</h2><div id="orgs"></div></div>
+    <p class="muted" style="font-size:13px;margin:4px 0 12px">Ogni scheda è un ente con il suo responsabile e le sue persone; la linea sale verso l'ente da cui dipende.</p>
+    <div class="orgx"><div class="orgb"><div id="orgt"><svg id="orgw"></svg><ul class="ot" id="orgr"></ul></div></div><div class="orgp" id="orgp"></div></div>
+  </div>
+</section>
 
 <section id="v-hr" hidden><div class="card">
 <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0" id="hrtit">Piani ferie</h2><div class="row"><button id="hyprev" aria-label="Anno precedente">‹</button><strong id="hylab"></strong><button id="hynext" aria-label="Anno successivo">›</button></div></div>
@@ -505,7 +545,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.5.2",APP_REV_DATE="02/12/2026";
+const APP_REV="16.6.0",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -724,7 +764,7 @@ function applyLogin(k){LOGGED=k;sel=[];SCRT=true;GX.a=GX.b=0;cur.y=new Date().ge
  if(k==="a"){me=0;ro=false}else if(k[0]==="p"){me=+k.slice(1);ro=false}else{me=0;ro=+k.slice(1)}
  const adm=k==="a";$("whol").hidden=!adm;$("whoname").hidden=adm;
  $("whoname").textContent=adm?"":(k[0]==="p"?person(me).name:(S.viewers.find(v=>v.id===ro)||{}).name||"");
- if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="com"&&!comTab()))tab="persone";
+ if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab()))tab="persone";
  $("lgc").hidden=true;fillWho();render();
  if(me&&person(me).acc&&person(me).acc.must&&!person(me).acc.nopw)pwSheet();nbReset();comStart()}
 function doLogout(){try{localStorage.removeItem("tf-login")}catch(e){}if(FBM&&TFD.fb){pushDrop().then(()=>TFD.fb.auth.signOut()).finally(()=>location.reload());return}LOGGED=null;me=0;ro=false;closeSheet();showLogin()}
@@ -1375,7 +1415,7 @@ $("accb").onclick=()=>{const u=TFD.fb&&TFD.fb.auth.currentUser;if(!u)return;cons
  ap();$("themeb").onclick=()=>{th=nx[th];try{localStorage.setItem("tf-theme",th)}catch(e){}ap()}}
 fillWho();
 function confirm2(b,fn){if(b.dataset.c){fn()}else{b.dataset.c=1;const t=b.textContent;b.textContent="Conferma?";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent=t}},3000)}}
-$("who").onchange=e=>{const v=e.target.value;me=v[0]==="p"?+v.slice(1):0;ro=v[0]==="v"?+v.slice(1):false;sel=[];MSEL.clear();MON=false;if(TFD.live&&TFD.kind==="firebase")fbApply();if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="com"&&!comTab()))tab="persone";closeSheet();render()};
+$("who").onchange=e=>{const v=e.target.value;me=v[0]==="p"?+v.slice(1):0;ro=v[0]==="v"?+v.slice(1):false;sel=[];MSEL.clear();MON=false;if(TFD.live&&TFD.kind==="firebase")fbApply();if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab()))tab="persone";closeSheet();render()};
 $("prev").onclick=()=>{if(!beforeApp(cur.y,cur.m)&&beforeApp(cur.y+(cur.m===0?-1:0),(cur.m+11)%12))return toast("L'app parte da ottobre "+APP0Y);GX.a=GX.b=0;cur.m--;if(cur.m<0){cur.m=11;cur.y--}if(!me)closeSheet();render()};
 $("next").onclick=()=>{GX.a=GX.b=0;cur.m++;if(cur.m>11){cur.m=0;cur.y++}if(!me)closeSheet();render()};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==="ore"||tab==="mese"||tab==="pfe")repsOn();closeSheet();render()});
@@ -1395,6 +1435,7 @@ function ntfAdm(){const w=$("ntfadm");if(!w)return;$("fdntf").hidden=LOGGED!=="a
   +ck("nto",ntfOn(),"Notifiche attive","se spento nessuno riceve notifiche sul telefono (richieste, esiti, turni, piano ferie, comunicazioni)")
   +ck("cmo",comOn(),"Comunicazioni attive","se spento la scheda Avvisi non mostra comunicazioni e non se ne possono inserire")
   +ck("pfo",!!S.pfeOn,"Scheda Piano ferie","se spenta nessuno vede la scheda Piano ferie (i piani già salvati restano)")
+  +ck("ogo",!!S.orgOn,"Organigramma visibile a tutti","in sola lettura; se spenta lo vede solo l'admin, l'unico che può modificarlo")
   +`<p class="muted" style="margin:12px 0 0">Amministratore come destinatario</p>`
   +ck("ant",!!S.admNtf,"Ricevi notifiche","richieste di chi non ha un responsabile e piano ferie non rispettato (se scelto in HR). Poi premi Attiva nella scheda Avvisi su questo dispositivo")
   +ck("acm",!!S.admCom,"Ricevi comunicazioni","l'admin compare tra i destinatari e ha il conteggio delle non lette");
@@ -1402,6 +1443,7 @@ function ntfAdm(){const w=$("ntfadm");if(!w)return;$("fdntf").hidden=LOGGED!=="a
  $("nto").onchange=e=>set("ntfOn",e.target.checked,e.target.checked?"Notifiche attivate":"Notifiche spente per tutti");
  $("cmo").onchange=e=>set("comOn",e.target.checked,e.target.checked?"Comunicazioni attivate":"Comunicazioni spente");
  $("ant").onchange=e=>set("admNtf",e.target.checked,e.target.checked?"L'admin riceve le notifiche: attivale nella scheda Avvisi":"L'admin non riceve più notifiche");
+ $("ogo").onchange=e=>{S.orgOn=e.target.checked;save();toast(e.target.checked?"Organigramma visibile a tutti (sola lettura)":"Organigramma visibile solo all'admin");render()};
  $("pfo").onchange=e=>{S.pfeOn=e.target.checked;save();toast(e.target.checked?"Scheda Piano ferie attivata":"Scheda Piano ferie disattivata");render()};
  $("acm").onchange=e=>set("admCom",e.target.checked,e.target.checked?"L'admin riceve le comunicazioni":"L'admin non riceve più comunicazioni")}
 var myPid=()=>LOGGED&&LOGGED[0]==="p"?+LOGGED.slice(1):0;
@@ -1912,11 +1954,103 @@ function pfeRender(){if(pfeY==null)pfeY=pfeY0();const Y=pfeY,x=me?person(me):nul
     toast("Piano di "+q.name+" riaperto")}
    render()})}
 }
+// ===== Organigramma (16.6.0) =====
+// Albero degli enti. Il genitore di un ente e' rp.par (0 = in cima) se impostato dall'admin, altrimenti ricavato:
+// l'ente di chi approva il responsabile. Collegare A sotto B aggiunge A agli enti seguiti dei responsabili di B
+// (e lo toglie a quelli del vecchio genitore): e' questo che cambia davvero chi approva.
+let orgSel=null,orgZ=1,orgDrag=null;
+const orgTab=()=>LOGGED==="a"||(!!LOGGED&&!!S.orgOn);
+const orgEd=()=>LOGGED==="a";
+const orgE=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const orgResp=rid=>{const c=S.people.filter(x=>lvl(x)>1&&segue(x).includes(rid));if(!c.length)return[];const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)};
+const orgRaw=rid=>{const r=S.reparti.find(x=>x.id===rid);if(!r)return 0;let p;
+ if(r.par!=null)p=r.par;else{const R=orgResp(rid),A=R.length?approvers(R[0]):[];p=(A.find(a=>a.rep&&a.rep!==rid)||{}).rep||0}
+ return p!==rid&&S.reparti.some(x=>x.id===p)?p:0};
+function orgPar(rid){const p=orgRaw(rid);let x=p,k=0;while(x&&k++<200){if(x===rid)return 0;x=orgRaw(x)}return p}
+const orgUnder=(a,b)=>{let x=b,k=0;while(x&&k++<99){if(x===a)return true;x=orgPar(x)}return false};
+function orgLink(a,b){const A=S.reparti.find(r=>r.id===a);if(!A||a===b)return;if(b&&orgUnder(a,b))return toast("Non puoi mettere un ente sotto un suo sotto-ente");
+ const old=orgPar(a);if(old===b&&A.par!=null)return;
+ if(old)orgResp(old).forEach(p=>{if(p.rep!==a)p.reps=(p.reps||[]).filter(x=>x!==a)});
+ if(b)orgResp(b).forEach(p=>{if(!segue(p).includes(a))p.reps=(p.reps||[]).concat(a)});
+ A.par=b;save();const ra=orgResp(a),rb=b?orgResp(b):[];
+ toast(A.name+" ora dipende da "+(b?repName(b):"Ergotech")+(b&&ra.length&&rb.length&&lvl(rb[0])<=lvl(ra[0])?" · attenzione: il responsabile sopra deve avere un livello più alto":""),4000);render()}
+function orgRender(){const ed=orgEd(),R=S.reparti;
+ const kids=id=>R.filter(r=>orgPar(r.id)===id);
+ const ppl=rid=>S.people.filter(x=>x.rep===rid).sort((a,b)=>lvl(b)-lvl(a)||pOrd(a,b));
+ const box=r=>{const rs=orgResp(r.id),pl=ppl(r.id),ap=rs.length?approvers(rs[0]):[];
+  return `<li><div class="on${r.id===orgSel?" sel":""}" data-o="${r.id}"${ed?' draggable="true"':""}>${ed?`<span class="ohd" data-h="${r.id}" draggable="true" title="Trascina su un altro ente per collegarlo lì"></span>`:""}
+  <div class="ol">Ente${r.par!=null?"":" · collegamento automatico"}</div><div class="onm">${orgE(r.name)}</div>
+  <div class="orr">${rs.length?`Resp.: <b>${rs.map(p=>orgE(p.name)).join(", ")}</b>`:`<span style="color:#c93b3b">Responsabile da assegnare</span>`}</div>
+  ${ap.length?`<div class="ol" style="margin-top:2px">Approvato da ${ap.map(p=>orgE(p.name)).join(", ")}</div>`:""}
+  <details data-od="${r.id}"${OPEN.has(r.id)?" open":""}><summary>Persone (${pl.length})</summary><ul class="opl">${pl.map(p=>`<li><span>${orgE(p.name)}</span><span>${orgE(lvName(p))}</span></li>`).join("")||'<li class="ol">Nessuna persona</li>'}</ul></details>
+  </div>${kids(r.id).length?`<ul>${kids(r.id).map(box).join("")}</ul>`:""}</li>`};
+ const top=kids(0);
+ $("orgr").innerHTML=`<li><div class="on adm" data-o="0"><div class="ol">Organizzazione</div><div class="onm">Ergotech</div><div class="ol">${R.length} enti · ${S.people.filter(p=>p.rep).length} persone</div></div>${top.length?`<ul>${top.map(box).join("")}</ul>`:""}</li>`;
+ const noR=R.filter(r=>!orgResp(r.id).length);
+ $("orgs").innerHTML=`<span class="orgtb"><button id="ozm" aria-label="Riduci">−</button><span>${Math.round(orgZ*100)}%</span><button id="ozp" aria-label="Ingrandisci">+</button><button id="ozo">Apri tutte</button><button id="ozc">Chiudi tutte</button>${ed?'<button class="pri" id="oadd">+ Ente</button>':""}</span>`;
+ $("orgt").style.zoom=orgZ;
+ $("ozm").onclick=()=>{orgZ=Math.max(.4,+(orgZ-.1).toFixed(2));render()};$("ozp").onclick=()=>{orgZ=Math.min(1.5,+(orgZ+.1).toFixed(2));render()};
+ $("ozo").onclick=()=>{R.forEach(r=>OPEN.add(r.id));render()};$("ozc").onclick=()=>{OPEN.clear();render()};
+ if($("oadd"))$("oadd").onclick=()=>{orgSel=-1;render();setTimeout(()=>$("oen")&&$("oen").focus(),0)};
+ const wires=()=>{const t=$("orgt"),w=$("orgw");if(!t||!t.isConnected||tab!=="org")return;w.setAttribute("width",t.scrollWidth);w.setAttribute("height",t.scrollHeight);
+  const pos=el=>{let x=0,y=0,e=el;while(e&&e!==t){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return{x,y,w:el.offsetWidth,h:el.offsetHeight}};let h="";
+  const q=id=>t.querySelector(`.on[data-o="${id}"]`);
+  R.forEach(r=>{const a=q(orgPar(r.id)),b=q(r.id);if(!a||!b)return;const A=pos(a),B=pos(b),x1=A.x+A.w/2,y1=A.y+A.h,x2=B.x+B.w/2,y2=B.y,m=y1+18;
+   h+=`<path d="M${x1} ${y1}V${m}H${x2}V${y2}" fill="none" stroke="var(--accent)" stroke-width="2"${r.par!=null?"":' stroke-dasharray="5 4"'} stroke-linejoin="round"/>`});w.innerHTML=h};
+ requestAnimationFrame(wires);if(!window._orgRO){window._orgRO=new ResizeObserver(()=>wires());window._orgRO.observe($("orgt"))}
+ {const bx=$("orgt").parentElement;if(!bx._pan){bx._pan=1;let st=null;
+  bx.addEventListener("mousedown",e=>{if(e.button!==0||e.target.closest(".on,button,input,select,summary,details"))return;st={x:e.clientX,y:e.clientY,l:bx.scrollLeft,t:bx.scrollTop};bx.classList.add("pan");e.preventDefault()});
+  window.addEventListener("mousemove",e=>{if(!st)return;bx.scrollLeft=st.l-(e.clientX-st.x);bx.scrollTop=st.t-(e.clientY-st.y)});
+  window.addEventListener("mouseup",()=>{if(st){st=null;bx.classList.remove("pan")}})}}
+ const T=$("orgr");
+ T.querySelectorAll("details[data-od]").forEach(d=>d.ontoggle=()=>{const id=+d.dataset.od;if(d.open)OPEN.add(id);else OPEN.delete(id);requestAnimationFrame(wires)});
+ T.onclick=e=>{if(e.target.closest("summary,details"))return;const b=e.target.closest(".on[data-o]");if(!b||b.dataset.o==="0")return;orgSel=+b.dataset.o;render()};
+ if(ed){T.ondragstart=e=>{const b=e.target.closest("[data-h],.on[data-o]");if(!b)return;orgDrag=+(b.dataset.h||b.dataset.o);e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(orgDrag))}catch(x){}};
+  T.ondragover=e=>{const b=e.target.closest(".on[data-o]");if(!b||orgDrag==null)return;const to=+b.dataset.o;if(to===orgDrag||(to&&orgUnder(orgDrag,to)))return;e.preventDefault();T.querySelectorAll(".drop").forEach(x=>x!==b&&x.classList.remove("drop"));b.classList.add("drop")};
+  T.ondragleave=e=>{const b=e.target.closest(".on");if(b&&!b.contains(e.relatedTarget))b.classList.remove("drop")};
+  T.ondrop=e=>{e.preventDefault();const b=e.target.closest(".on[data-o]");const a=orgDrag;orgDrag=null;if(!b||a==null)return;orgLink(a,+b.dataset.o)};
+  T.ondragend=()=>{orgDrag=null;T.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"))}}
+ // pannello
+ const pp=$("orgp"),lvOpt=v=>S.levels.map((n,i)=>`<option value="${i+1}"${i+1===v?" selected":""}>${orgE(n)}</option>`).join("");
+ const warn=noR.length?`<div class="orgwarn">Enti senza responsabile: ${noR.map(r=>orgE(r.name)).join(", ")}</div>`:"";
+ if(orgSel===-1&&ed){pp.innerHTML=`<h3>Nuovo ente</h3><label class="l" for="oen">Nome</label><input id="oen" placeholder="Nome dell'ente">
+  <label class="l" for="oep">Dipende da</label><select id="oep"><option value="0">Ergotech (in cima)</option>${R.map(r=>`<option value="${r.id}">${orgE(r.name)}</option>`).join("")}</select>
+  <div class="row" style="gap:6px;margin-top:10px"><button class="pri" id="oeb">Crea ente</button><button id="ogx">Annulla</button></div>
+  <p class="muted" style="font-size:12px">Il giro turni parte da quello del primo ente: si cambia in Turni.</p>`;
+  $("ogx").onclick=()=>{orgSel=null;render()};
+  const mk=()=>{const v=$("oen").value.trim();if(!v)return toast("Scrivi il nome dell'ente");if(R.some(r=>r.name.toLowerCase()===v.toLowerCase()))return toast("Esiste già un ente con questo nome");
+   const nr={id:Math.max(0,...R.map(r=>r.id))+1,name:v,versions:JSON.parse(JSON.stringify((R[0]||{}).versions||S.versions)),par:+$("oep").value};R.push(nr);OPEN.add(nr.id);orgSel=nr.id;save();fillWho();toast("Ente "+v+" creato: aggiungi le persone e il responsabile");render()};
+  $("oeb").onclick=mk;$("oen").onkeydown=e=>{if(e.key==="Enter")mk()};return}
+ const r=R.find(x=>x.id===orgSel);
+ if(!r){pp.innerHTML=`<p class="muted" style="font-size:13px;margin-top:0">${ed?"Tocca un ente per gestirne persone e collegamento. Per collegarlo sotto un altro ente trascina il pallino in alto sulla scheda (o la scheda) sopra l'ente che deve stare sopra; trascinalo su Ergotech per metterlo in cima.":"Tocca un ente per vederne le persone."}</p>
+  <p class="muted" style="font-size:12px">Linea continua: collegamento scelto dall'admin. Tratteggiata: ricavato da livelli ed enti seguiti.</p>${warn}`;return}
+ const pl=ppl(r.id),fol=S.people.filter(x=>x.rep!==r.id&&segue(x).includes(r.id)).sort(pOrd),rs=orgResp(r.id);
+ pp.innerHTML=`<h3>${orgE(r.name)}</h3><div class="muted" style="font-size:12px">Dipende da ${orgE(orgPar(r.id)?repName(orgPar(r.id)):"Ergotech")}${rs.length?" · resp. "+rs.map(p=>orgE(p.name)).join(", "):""}</div>
+  ${ed?`<label class="l" for="ogpar">Dipende da</label><select id="ogpar"><option value="0">Ergotech (in cima)</option>${R.filter(x=>x.id!==r.id&&!orgUnder(r.id,x.id)).map(x=>`<option value="${x.id}"${x.id===orgPar(r.id)?" selected":""}>${orgE(x.name)}</option>`).join("")}</select>
+   <label class="l" for="ogname">Nome ente</label><input id="ogname" value="${orgE(r.name)}">`:""}
+  <label class="l">Persone (${pl.length})</label><ul class="pl">${pl.map(p=>`<li><span>${orgE(p.name)}</span>${ed?`<select data-olv="${p.id}" aria-label="Livello di ${orgE(p.name)}">${lvOpt(lvl(p))}</select>`:`<span class="muted">${orgE(lvName(p))}</span>`}</li>`).join("")||'<li class="muted">Nessuna persona</li>'}</ul>
+  ${fol.length?`<label class="l">Seguono anche questo ente</label><ul class="pl">${fol.map(p=>`<li><span>${orgE(p.name)}</span><span class="muted">${orgE(lvName(p))} · ${orgE(repName(p.rep))}</span></li>`).join("")}</ul>`:""}
+  ${ed?`<label class="l" for="ogn">Aggiungi persona a ${orgE(r.name)}</label><input id="ogn" placeholder="Nome e cognome"><div class="row" style="gap:6px;margin-top:6px"><select id="ogl" aria-label="Livello">${lvOpt(1)}</select><button class="pri" id="ogb">Aggiungi</button></div>
+   <div class="orgwarn">Il responsabile dell'ente è chi ha il livello più basso sopra Operatore. Cambiare livelli o collegamenti cambia chi approva le richieste.</div>`:""}
+  <div class="row" style="margin-top:10px"><button id="ogx">Chiudi</button></div>${warn}`;
+ $("ogx").onclick=()=>{orgSel=null;render()};
+ if(!ed)return;
+ $("ogpar").onchange=e=>orgLink(r.id,+e.target.value);
+ $("ogname").onchange=e=>{const v=e.target.value.trim();if(!v)return toast("Il nome non può essere vuoto");r.name=v;save();fillWho();toast("Ente rinominato");render()};
+ pp.querySelectorAll("[data-olv]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.olv);p.lvl=+c.value;logIt(p.id,"livello: "+lvName(p));save();toast(p.name+": "+lvName(p));render()});
+ const add=()=>{const v=$("ogn").value.trim();if(!v)return toast("Scrivi il nome");const lv=+$("ogl").value,nd=todayIso;
+  if(isAutoRep(r))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali");
+  const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;
+  const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:"giornata",off:0,rep:r.id,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};
+  if(lv>1)np.lvl=lv;S.people.push(np);OPEN.add(r.id);save();fillWho();toast(`${v} aggiunto a ${r.name} · utente ${u}, password ${PW0}`);render();setTimeout(()=>$("ogn")&&$("ogn").focus(),0)};
+ $("ogb").onclick=add;$("ogn").onkeydown=e=>{if(e.key==="Enter")add()};
+}
+const OPEN=new Set();
 function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&migMSV()){save();clrPC()}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&!S.g2027&&mig2027()){save();toast("Giro Manutenzione esteso al 2027 in continuità con novembre e dicembre")}syncTipi();if(!oreOk()&&tab==="ore")tab="persone";if(!annoOk()&&tab==="mese")tab="persone";if(SCRT&&LOGGED)setTimeout(()=>{if(SCRT&&scrollToday())SCRT=false},0);{const ys=arcYearsNeeded(),b=$("arcban");if(b){const ay=(tab==="ore"?oy:cur.y);b.hidden=!isArc(ay);b.textContent=isArc(ay)?(ARC[ay]?"📦 Anno "+ay+" archiviato":"📦 Anno "+ay+" archiviato · caricamento…"):""}ys.forEach(y=>{if(!ARC[y])ensureYear(y)})}
   const{y,m}=cur,n=new Date(y,m+1,0).getDate();
   $("tabimp").hidden=!canImp();$("tabturni").hidden=!canSet();document.querySelector('.tabs button[data-t="ore"]').hidden=!oreOk();document.querySelector('.tabs button[data-t="mese"]').hidden=!annoOk();$("repl").hidden=!!me;$("expb").hidden=!canExp();
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
-  ["persone","mese","ore","imp","turni","hr","com"].forEach(t=>$("v-"+t).hidden=t!==tab);$("tabpfe").hidden=!pfeTab();pfeBadge();$("v-pfe").hidden=true;$("v-pfsent").hidden=true;if(tab==="pfe")pfeRender();$("tabhr").hidden=!hrTab();$("tabcom").hidden=!comTab();comBadge();
+  ["persone","mese","ore","imp","turni","hr","com"].forEach(t=>$("v-"+t).hidden=t!==tab);$("tabpfe").hidden=!pfeTab();pfeBadge();$("v-pfe").hidden=true;$("v-pfsent").hidden=true;if(tab==="pfe")pfeRender();$("taborg").hidden=!orgTab();$("v-org").hidden=tab!=="org";if(tab==="org")orgRender();$("tabhr").hidden=!hrTab();$("tabcom").hidden=!comTab();comBadge();
   $("mlabel").textContent=new Date(y,m,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
   $("gtitle").textContent=me?`${lvName(person(me))}${inGrid(person(me))?" · tocca i giorni sulla tua riga per chiedere ferie o permessi":" · senza piano turni"}${approvers(person(me)).length?"":""}${S.people.some(q=>q.id!==me&&isAppr(q.id))?"; tocca la riga di chi gestisci per cambiargli il turno":""}`:ro?"Sola lettura: puoi vedere tutto ma non modificare":"Tocca le celle per la modifica manuale";
 
@@ -2797,7 +2931,7 @@ render=function(){render0();try{tfAfter()}catch(e){console.error(e)}};
 function tfAfter(){
  const ar=S.reparti.filter(isAutoRep).filter(repAccess);
  $("acms").hidden=false;
- if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="com"&&!comTab())){tab="persone";return render()}
+ if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab())){tab="persone";return render()}
  $("bdgt").hidden=$("bdgms").hidden||$("acms").hidden;$("bdgt").textContent=$("bdgms").textContent;
  tfConfDraw();
  if(tab==="persone"&&repF&&isAutoRep(S.reparti.find(r=>r.id===repF)))$("gtitle").textContent=TFD.pc?"Montastampi: i turni si gestiscono in Turni › Montastampi":"Disponibile solo dal PC (reparto Montastampi)";
