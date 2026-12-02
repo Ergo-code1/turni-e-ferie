@@ -548,7 +548,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.6.4",APP_REV_DATE="02/12/2026";
+const APP_REV="16.6.5",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1977,7 +1977,10 @@ function orgLink(a,b){const A=S.reparti.find(r=>r.id===a);if(!A||a===b)return;if
  if(b)orgResp(b).forEach(p=>{if(!segue(p).includes(a))p.reps=(p.reps||[]).concat(a)});
  A.par=b;save();const ra=orgResp(a),rb=b?orgResp(b):[];
  toast(A.name+" ora dipende da "+(b?repName(b):"Ergotech")+(b&&ra.length&&rb.length&&lvl(rb[0])<=lvl(ra[0])?" · attenzione: il responsabile sopra deve avere un livello più alto":""),4000);render()}
-function orgList(rid,pl,ed){const AR=areasOf(rid),row=p=>`<li${ed?` draggable="true" data-pp="${p.id}" class="opp"`:""}><span>${orgE(p.name)}</span><span>${orgE(lvName(p))}</span></li>`;
+function orgList(rid,pl,ed){const AR=areasOf(rid),RS=orgResp(rid),rsI=new Set(RS.map(p=>p.id)),row=p=>`<li${ed?` draggable="true" data-pp="${p.id}" class="opp"`:""}><span>${orgE(p.name)}</span><span>${orgE(lvName(p))}${p.rep!==rid?" · "+orgE(repName(p.rep)):""}</span></li>`;
+ const head=RS.length?`<li class="oar" style="--ac:var(--accent)"><span>Responsabili</span><span>${RS.length}</span></li>`+RS.map(row).join(""):"";pl=pl.filter(p=>!rsI.has(p.id));
+ return head+orgList0(rid,pl,ed,AR,row)}
+function orgList0(rid,pl,ed,AR,row){
  if(!AR.length)return pl.map(row).join("")||(ed?`<li class="oar" data-ar="${rid}_0"><span class="ol">Nessuna persona</span></li>`:'<li class="ol">Nessuna persona</li>');
  const g=a=>pl.filter(p=>(p.area||0)===a);
  return [...AR.map(a=>[a.id,a.name,a.col]),[0,"Senza area","#8a94a6"]].map(([id,n,c])=>{const L=g(id);if(!id&&!L.length&&!ed)return "";
@@ -1989,7 +1992,7 @@ const orgMove=(p,rid,aid)=>{if(!p)return;const r=S.reparti.find(x=>x.id===rid);i
 let orgDragP=null;
 function orgRender(){const ed=orgEd(),R=S.reparti;
  const kids=id=>R.filter(r=>orgPar(r.id)===id);
- const ppl=rid=>S.people.filter(x=>x.rep===rid).sort((a,b)=>lvl(b)-lvl(a)||pOrd(a,b));
+ const ppl=rid=>{const rs=orgResp(rid).map(p=>p.id);return S.people.filter(x=>x.rep===rid).sort((a,b)=>(rs.includes(b.id)-rs.includes(a.id))||lvl(b)-lvl(a)||pOrd(a,b))};
  const box=r=>{const rs=orgResp(r.id),pl=ppl(r.id),ap=rs.length?approvers(rs[0]):[];
   return `<li><div class="on${r.id===orgSel?" sel":""}" data-o="${r.id}"${ed?' draggable="true"':""}>${ed?`<span class="ohd" data-h="${r.id}" draggable="true" title="Trascina su un altro ente per collegarlo lì"></span>`:""}
   <div class="ol">Ente${r.par!=null?"":" · collegamento automatico"}</div><div class="onm">${orgE(r.name)}</div>
@@ -2063,10 +2066,10 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
  const add=()=>{const v=$("ogn").value.trim();if(!v)return toast("Scrivi il nome");const lv=+$("ogl").value,nd=todayIso;
   if(isAutoRep(r))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali");
   const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;
-  const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:"giornata",off:0,rep:r.id,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};
+  const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v.toUpperCase(),prof:"giornata",off:0,rep:r.id,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};
   if(lv>1)np.lvl=lv;S.people.push(np);OPEN.add(r.id);save();fillWho();toast(`${v} aggiunto a ${r.name} · utente ${u}, password ${PW0}`);render();setTimeout(()=>$("ogn")&&$("ogn").focus(),0)};
  const mkP=(v,lv,ar)=>{const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;const nd=todayIso;
-  const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:"giornata",off:0,rep:r.id,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};if(lv>1)np.lvl=lv;if(ar)np.area=ar;S.people.push(np);return u};
+  const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v.toUpperCase(),prof:"giornata",off:0,rep:r.id,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};if(lv>1)np.lvl=lv;if(ar)np.area=ar;S.people.push(np);return u};
  const lvIdx=t=>{const i=S.levels.findIndex(n=>n.toLowerCase()===String(t).trim().toLowerCase());return i<0?0:i+1};
  const arIdx=t=>{const a=areasOf(r.id).find(x=>x.name.trim().toLowerCase()===String(t).trim().toLowerCase());return a?a.id:0};
  const parse=()=>{const ar0=$("ogpa")?+$("ogpa").value:0;const out=[],dup=[],seen=new Set();($("ogpaste").value||"").split(/\r?\n/).forEach(l=>{const c=l.split("\t").map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean);if(!c.length)return;if(c.some(x=>/^(nome|cognome|nominativo|livello|ruolo|qualifica|area|reparto)$/i.test(x)))return;
@@ -2081,7 +2084,7 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
 }
 const OPEN=new Set();
 function migNoMs(){let ch=false;S.reparti.forEach(r=>{const vs=r.versions||[],last=verOf(vs,todayIso);if(last&&last.auto){r.versions=vs.filter(v=>v.from!==todayIso).concat({from:todayIso,uni:true,t:"G",sab:"",dom:""});ch=true}});S.noMs=1;return ch}
-function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&!S.noMs){const c=migNoMs();save();if(c)toast("Montastampi ora è un ente normale: da oggi giornata lun–ven, i turni si assegnano da Turni > Genera turni",5000)}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&migMSV()){save();clrPC()}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&!S.g2027&&mig2027()){save();toast("Giro Manutenzione esteso al 2027 in continuità con novembre e dicembre")}syncTipi();if(!oreOk()&&tab==="ore")tab="persone";if(!annoOk()&&tab==="mese")tab="persone";if(SCRT&&LOGGED)setTimeout(()=>{if(SCRT&&scrollToday())SCRT=false},0);{const ys=arcYearsNeeded(),b=$("arcban");if(b){const ay=(tab==="ore"?oy:cur.y);b.hidden=!isArc(ay);b.textContent=isArc(ay)?(ARC[ay]?"📦 Anno "+ay+" archiviato":"📦 Anno "+ay+" archiviato · caricamento…"):""}ys.forEach(y=>{if(!ARC[y])ensureYear(y)})}
+function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)){let c=0;(S.people||[]).forEach(p=>{const u=String(p.name||"").toUpperCase();if(p.name!==u){p.name=u;c++}});if(c){save();fillWho()}}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&!S.noMs){const c=migNoMs();save();if(c)toast("Montastampi ora è un ente normale: da oggi giornata lun–ven, i turni si assegnano da Turni > Genera turni",5000)}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&migMSV()){save();clrPC()}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&!S.g2027&&mig2027()){save();toast("Giro Manutenzione esteso al 2027 in continuità con novembre e dicembre")}syncTipi();if(!oreOk()&&tab==="ore")tab="persone";if(!annoOk()&&tab==="mese")tab="persone";if(SCRT&&LOGGED)setTimeout(()=>{if(SCRT&&scrollToday())SCRT=false},0);{const ys=arcYearsNeeded(),b=$("arcban");if(b){const ay=(tab==="ore"?oy:cur.y);b.hidden=!isArc(ay);b.textContent=isArc(ay)?(ARC[ay]?"📦 Anno "+ay+" archiviato":"📦 Anno "+ay+" archiviato · caricamento…"):""}ys.forEach(y=>{if(!ARC[y])ensureYear(y)})}
   const{y,m}=cur,n=new Date(y,m+1,0).getDate();
   $("tabimp").hidden=!canImp();$("tabturni").hidden=!canSet();document.querySelector('.tabs button[data-t="ore"]').hidden=!oreOk();document.querySelector('.tabs button[data-t="mese"]').hidden=!annoOk();$("repl").hidden=!!me;$("expb").hidden=!canExp();
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
@@ -2381,12 +2384,12 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     $("pfind").oninput=e=>{window._pq=e.target.value;render();const f=$("pfind");f.focus();f.setSelectionRange(f.value.length,f.value.length)};
     $("pfrep").onchange=e=>{window._pr=+e.target.value;render()};
     $("pflv").innerHTML=`<option value="0">Tutti i livelli</option>${S.levels.map((n,i)=>`<option value="${i+1}">${n}</option>`).join("")}`;$("pflv").value=String(window._pl||0);$("pflv").onchange=e=>{window._pl=+e.target.value;render()};
-    $("ppl").querySelectorAll("[data-n]").forEach(i=>i.onchange=()=>{const v=i.value.trim();if(!v)return toast("Il nome non può essere vuoto");person(+i.dataset.n).name=v;save();fillWho();toast("Nome aggiornato")});
+    $("ppl").querySelectorAll("[data-n]").forEach(i=>i.onchange=()=>{const v=i.value.trim();if(!v)return toast("Il nome non può essere vuoto");person(+i.dataset.n).name=v.toUpperCase();save();fillWho();toast("Nome aggiornato")});
     const mv=(id,dir)=>{const p0=person(id),grp=S.people.filter(p=>p.rep===p0.rep).sort(pOrd),i=grp.indexOf(p0),j=i+dir;if(j<0||j>=grp.length)return toast("È già "+(dir<0?"il primo":"l'ultimo")+" del reparto");grp.splice(i,1);grp.splice(j,0,p0);grp.forEach((p,k)=>p.ord=k);S.people.sort(pOrd);save();fillWho();if(SORT!=="man")toast("Ordine salvato: per vederlo scegli \"Ordine impostato\" sopra la griglia");render()};
     $("ppl").querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>mv(+b.dataset.up,-1));$("ppl").querySelectorAll("[data-dn]").forEach(b=>b.onclick=()=>mv(+b.dataset.dn,1));
     $("ppl").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>confirm2(b,()=>{const id=+b.dataset.rm;S.people=S.people.filter(p=>p.id!==id);S.reqs=S.reqs.filter(r=>r.pid!==id);for(const k in S.ov)if(k.startsWith(id+"|"))delete S.ov[k];save();fillWho();toast("Persona tolta");render()}));
     $("pnr").onchange=e=>{window._pnr=+e.target.value;const k=$("padd").value;render();$("padd").value=k};$("pnd").onchange=e=>{window._pnd=e.target.value||todayIso;const k=$("padd").value;render();$("padd").value=k};
-    $("paddb").onclick=()=>{const v=$("padd").value.trim();if(!v)return toast("Scrivi il nome");const nrep=+$("pnr").value,nd=$("pnd").value||todayIso;{const rp=S.reparti.find(r=>r.id===nrep);if(isAutoRep(rp))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali")}{const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:"giornata",off:0,rep:nrep,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};
+    $("paddb").onclick=()=>{const v=$("padd").value.trim();if(!v)return toast("Scrivi il nome");const nrep=+$("pnr").value,nd=$("pnd").value||todayIso;{const rp=S.reparti.find(r=>r.id===nrep);if(isAutoRep(rp))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali")}{const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v.toUpperCase(),prof:"giornata",off:0,rep:nrep,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};
       S.people.push(np);window._pnd=null;save();fillWho();toast(`Persona aggiunta · utente ${u}, password ${PW0}`)}render()};
     $("ppl").querySelectorAll("[data-seg]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.seg),v=+c.value;p.reps=(p.reps||[]).filter(x=>x!==v);if(c.checked)p.reps.push(v);save();toast("Reparti seguiti aggiornati");render()});
     $("ppl").querySelectorAll("[data-see]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.see),v=+c.value;let a=seeOf(p).filter(x=>x!==v);if(c.checked)a.push(v);p.see=a;save();toast("Visibilità aggiornata")});
