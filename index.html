@@ -545,7 +545,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.6.0",APP_REV_DATE="02/12/2026";
+const APP_REV="16.6.1",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -2031,6 +2031,8 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
   <label class="l">Persone (${pl.length})</label><ul class="pl">${pl.map(p=>`<li><span>${orgE(p.name)}</span>${ed?`<select data-olv="${p.id}" aria-label="Livello di ${orgE(p.name)}">${lvOpt(lvl(p))}</select>`:`<span class="muted">${orgE(lvName(p))}</span>`}</li>`).join("")||'<li class="muted">Nessuna persona</li>'}</ul>
   ${fol.length?`<label class="l">Seguono anche questo ente</label><ul class="pl">${fol.map(p=>`<li><span>${orgE(p.name)}</span><span class="muted">${orgE(lvName(p))} · ${orgE(repName(p.rep))}</span></li>`).join("")}</ul>`:""}
   ${ed?`<label class="l" for="ogn">Aggiungi persona a ${orgE(r.name)}</label><input id="ogn" placeholder="Nome e cognome"><div class="row" style="gap:6px;margin-top:6px"><select id="ogl" aria-label="Livello">${lvOpt(1)}</select><button class="pri" id="ogb">Aggiungi</button></div>
+   <label class="l" for="ogpaste">Incolla da Excel</label><textarea id="ogpaste" rows="4" style="width:100%;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit" placeholder="Copia la colonna dei nomi da Excel e incollala qui (una persona per riga). Una seconda colonna con il livello (es. Responsabile) è facoltativa."></textarea>
+   <div class="muted" id="ogpv" style="font-size:12px;margin-top:4px"></div><button id="ogpb" style="margin-top:6px" disabled>Aggiungi</button>
    <div class="orgwarn">Il responsabile dell'ente è chi ha il livello più basso sopra Operatore. Cambiare livelli o collegamenti cambia chi approva le richieste.</div>`:""}
   <div class="row" style="margin-top:10px"><button id="ogx">Chiudi</button></div>${warn}`;
  $("ogx").onclick=()=>{orgSel=null;render()};
@@ -2043,6 +2045,16 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
   const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;
   const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:"giornata",off:0,rep:r.id,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};
   if(lv>1)np.lvl=lv;S.people.push(np);OPEN.add(r.id);save();fillWho();toast(`${v} aggiunto a ${r.name} · utente ${u}, password ${PW0}`);render();setTimeout(()=>$("ogn")&&$("ogn").focus(),0)};
+ const mkP=(v,lv)=>{const u0=userOf(v);let u=u0,k=2;while(S.people.some(x=>x.acc&&x.acc.user===u))u=u0+k++;const nd=todayIso;
+  const np={id:Math.max(0,...S.people.map(p=>p.id))+1,name:v,prof:"giornata",off:0,rep:r.id,in:nd,chg:[{from:nd,prof:"giornata",ingr:true}],pg:[{from:monday(nd),w:[GEN_G.slice()],s:0,n:"Giornata"}],acc:{user:u,must:true,tmp:PW0}};if(lv>1)np.lvl=lv;S.people.push(np);return u};
+ const lvIdx=t=>{const i=S.levels.findIndex(n=>n.toLowerCase()===String(t).trim().toLowerCase());return i<0?0:i+1};
+ const parse=()=>{const out=[],dup=[],seen=new Set();($("ogpaste").value||"").split(/\r?\n/).forEach(l=>{const c=l.split("\t").map(x=>x.trim().replace(/\s+/g," ")).filter(Boolean);if(!c.length)return;if(c.some(x=>/^(nome|cognome|nominativo|livello|ruolo|qualifica)$/i.test(x)))return;
+   let lv=1;const li=c.findIndex((x,i)=>i>0&&lvIdx(x));if(li>0){lv=lvIdx(c[li]);c.splice(li,1)}const nm=c.join(" ");if(!nm||/^(nome|nominativo|cognome)( e (nome|cognome))?$/i.test(nm))return;
+   const key=nm.toLowerCase();if(seen.has(key)||S.people.some(p=>p.name.trim().toLowerCase()===key)){dup.push(nm);return}seen.add(key);out.push({nm,lv})});return{out,dup}};
+ $("ogpaste").oninput=()=>{const {out,dup}=parse();$("ogpb").disabled=!out.length;$("ogpb").textContent=out.length?"Aggiungi "+out.length+(out.length===1?" persona":" persone"):"Aggiungi";
+  $("ogpv").textContent=(out.length?out.slice(0,6).map(x=>x.nm+(x.lv>1?" ("+S.levels[x.lv-1]+")":"")).join(", ")+(out.length>6?"…":""):"")+(dup.length?" · già presenti, saltati: "+dup.join(", "):"")};
+ $("ogpb").onclick=()=>{if(isAutoRep(r))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali");const {out}=parse();if(!out.length)return;
+  out.forEach(x=>mkP(x.nm,x.lv));OPEN.add(r.id);save();fillWho();toast(out.length+" persone aggiunte a "+r.name+" · password provvisoria "+PW0,4000);render()};
  $("ogb").onclick=add;$("ogn").onkeydown=e=>{if(e.key==="Enter")add()};
 }
 const OPEN=new Set();
