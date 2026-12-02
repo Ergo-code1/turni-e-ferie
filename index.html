@@ -548,7 +548,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.6.5",APP_REV_DATE="02/12/2026";
+const APP_REV="16.6.6",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1496,7 +1496,10 @@ function modAdd(pid,t){const q=modLoad(),a=q[pid]||(q[pid]={l:[],by:""});a.l.pus
 function modFlush(){clearTimeout(MODT);const q=modLoad();if(!Object.keys(q).length||!fbOn())return;MODQ={};modSave();
  Object.entries(q).forEach(([pid,a])=>{const l=[...new Set(a.l)],n=l.length;
   coda({to:[+pid],tit:n===1?"Modifica ai tuoi turni":n+" modifiche ai tuoi turni",txt:(n===1?l[0]:l.slice(0,3).join("; ")+(n>3?"…":""))+(a.by?" · "+a.by:""),k:"mod",by:a.by})})}
-addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")modFlush()});
+function ntfClear(){try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});if(!("serviceWorker" in navigator))return;
+ navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.getNotifications&&r.getNotifications().then(ns=>ns.forEach(n=>n.close())).catch(()=>{}))).catch(()=>{})}catch(e){}}
+addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")modFlush();else ntfClear()});
+addEventListener("focus",ntfClear);setTimeout(ntfClear,1500);
 addEventListener("pagehide",()=>modFlush());
 function coda(e){if(!fbOn()||!ntfOn())return;e.to=(e.to||[]).filter(x=>x!==ADM||S.admNtf);if(!e.to.length)return;const u=location.origin+location.pathname;
  TFD.fb.db.collection(NC.coda).add(Object.assign({at:firebase.firestore.FieldValue.serverTimestamp(),url:u},e)).catch(x=>console.warn("coda",x))}
