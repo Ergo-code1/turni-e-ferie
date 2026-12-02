@@ -375,6 +375,9 @@ ul.ot li{display:flex;flex-direction:column;align-items:center}ul.ot ul{margin-t
 .on summary::before{content:"▸ "}.on details[open] summary::before{content:"▾ "}
 .on .opl{list-style:none;margin:4px 0 0;padding:0;max-height:200px;overflow:auto}
 ul.ot .on ul.opl{display:block;margin:4px 0 0}
+ul.ot .on .opl li.oar{display:flex;flex-direction:row;justify-content:space-between;font-size:11.5px;font-weight:700;color:var(--ac);border-left:3px solid var(--ac);padding:2px 0 2px 6px;margin-top:6px;background:color-mix(in srgb,var(--ac) 10%,transparent);border-radius:4px}
+ul.ot .on .opl li.opp{cursor:grab;border-radius:4px;padding-inline:4px}ul.ot .on .opl li.opp:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+ul.ot .on .opl li.drop{outline:2px dashed var(--accent);outline-offset:1px}
 ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px;font-size:12.5px;padding:2px 0}
 .on .opl li span:last-child{color:var(--muted);font-size:11px;white-space:nowrap}
 .ohd{position:absolute;top:-9px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--accent);border:3px solid var(--card,#fff);cursor:grab;z-index:2}
@@ -545,7 +548,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.6.1",APP_REV_DATE="02/12/2026";
+const APP_REV="16.6.2",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1974,6 +1977,16 @@ function orgLink(a,b){const A=S.reparti.find(r=>r.id===a);if(!A||a===b)return;if
  if(b)orgResp(b).forEach(p=>{if(!segue(p).includes(a))p.reps=(p.reps||[]).concat(a)});
  A.par=b;save();const ra=orgResp(a),rb=b?orgResp(b):[];
  toast(A.name+" ora dipende da "+(b?repName(b):"Ergotech")+(b&&ra.length&&rb.length&&lvl(rb[0])<=lvl(ra[0])?" · attenzione: il responsabile sopra deve avere un livello più alto":""),4000);render()}
+function orgList(rid,pl,ed){const AR=areasOf(rid),row=p=>`<li${ed?` draggable="true" data-pp="${p.id}" class="opp"`:""}><span>${orgE(p.name)}</span><span>${orgE(lvName(p))}</span></li>`;
+ if(!AR.length)return pl.map(row).join("")||(ed?`<li class="oar" data-ar="${rid}_0"><span class="ol">Nessuna persona</span></li>`:'<li class="ol">Nessuna persona</li>');
+ const g=a=>pl.filter(p=>(p.area||0)===a);
+ return [...AR.map(a=>[a.id,a.name,a.col]),[0,"Senza area","#8a94a6"]].map(([id,n,c])=>{const L=g(id);if(!id&&!L.length&&!ed)return "";
+  return `<li class="oar" data-ar="${rid}_${id}" style="--ac:${c}"><span>${orgE(n)}</span><span>${L.length}</span></li>`+L.map(row).join("")}).join("")}
+const orgMove=(p,rid,aid)=>{if(!p)return;const r=S.reparti.find(x=>x.id===rid);if(!r)return;if(isAutoRep(r)||isAutoRep(S.reparti.find(x=>x.id===p.rep)))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali");
+ const same=p.rep===rid;if(same&&(p.area||0)===(aid||0))return;
+ freezePast([p],()=>{p.rep=rid});if(!same&&p.reps)p.reps=p.reps.filter(x=>x!==rid);if(aid&&areasOf(rid).some(a=>a.id===aid))p.area=aid;else delete p.area;
+ logIt(p.id,same?"area: "+((areaOf(p)||{}).name||"nessuna"):"spostato in "+r.name);save();fillWho();OPEN.add(rid);toast(p.name+" → "+r.name+(areaOf(p)?" · "+areaOf(p).name:""));render()};
+let orgDragP=null;
 function orgRender(){const ed=orgEd(),R=S.reparti;
  const kids=id=>R.filter(r=>orgPar(r.id)===id);
  const ppl=rid=>S.people.filter(x=>x.rep===rid).sort((a,b)=>lvl(b)-lvl(a)||pOrd(a,b));
@@ -1982,7 +1995,7 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
   <div class="ol">Ente${r.par!=null?"":" · collegamento automatico"}</div><div class="onm">${orgE(r.name)}</div>
   <div class="orr">${rs.length?`Resp.: <b>${rs.map(p=>orgE(p.name)).join(", ")}</b>`:`<span style="color:#c93b3b">Responsabile da assegnare</span>`}</div>
   ${ap.length?`<div class="ol" style="margin-top:2px">Approvato da ${ap.map(p=>orgE(p.name)).join(", ")}</div>`:""}
-  <details data-od="${r.id}"${OPEN.has(r.id)?" open":""}><summary>Persone (${pl.length})</summary><ul class="opl">${pl.map(p=>`<li><span>${orgE(p.name)}</span><span>${orgE(lvName(p))}</span></li>`).join("")||'<li class="ol">Nessuna persona</li>'}</ul></details>
+  <details data-od="${r.id}"${OPEN.has(r.id)?" open":""}><summary>Persone (${pl.length})</summary><ul class="opl">${orgList(r.id,pl,ed)}</ul></details>
   </div>${kids(r.id).length?`<ul>${kids(r.id).map(box).join("")}</ul>`:""}</li>`};
  const top=kids(0);
  $("orgr").innerHTML=`<li><div class="on adm" data-o="0"><div class="ol">Organizzazione</div><div class="onm">Ergotech</div><div class="ol">${R.length} enti · ${S.people.filter(p=>p.rep).length} persone</div></div>${top.length?`<ul>${top.map(box).join("")}</ul>`:""}</li>`;
@@ -2005,11 +2018,11 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
  const T=$("orgr");
  T.querySelectorAll("details[data-od]").forEach(d=>d.ontoggle=()=>{const id=+d.dataset.od;if(d.open)OPEN.add(id);else OPEN.delete(id);requestAnimationFrame(wires)});
  T.onclick=e=>{if(e.target.closest("summary,details"))return;const b=e.target.closest(".on[data-o]");if(!b||b.dataset.o==="0")return;orgSel=+b.dataset.o;render()};
- if(ed){T.ondragstart=e=>{const b=e.target.closest("[data-h],.on[data-o]");if(!b)return;orgDrag=+(b.dataset.h||b.dataset.o);e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(orgDrag))}catch(x){}};
-  T.ondragover=e=>{const b=e.target.closest(".on[data-o]");if(!b||orgDrag==null)return;const to=+b.dataset.o;if(to===orgDrag||(to&&orgUnder(orgDrag,to)))return;e.preventDefault();T.querySelectorAll(".drop").forEach(x=>x!==b&&x.classList.remove("drop"));b.classList.add("drop")};
+ if(ed){T.ondragstart=e=>{const pr=e.target.closest&&e.target.closest("[data-pp]");if(pr){orgDragP=+pr.dataset.pp;orgDrag=null;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain","p"+orgDragP)}catch(x){}e.stopPropagation();return}orgDragP=null;const b=e.target.closest("[data-h],.on[data-o]");if(!b)return;orgDrag=+(b.dataset.h||b.dataset.o);e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",String(orgDrag))}catch(x){}};
+  T.ondragover=e=>{if(orgDragP!=null){const t=e.target.closest("[data-ar]")||e.target.closest(".on[data-o]");if(!t||t.dataset.o==="0")return;e.preventDefault();T.querySelectorAll(".drop").forEach(x=>x!==t&&x.classList.remove("drop"));t.classList.add("drop");return}const b=e.target.closest(".on[data-o]");if(!b||orgDrag==null)return;const to=+b.dataset.o;if(to===orgDrag||(to&&orgUnder(orgDrag,to)))return;e.preventDefault();T.querySelectorAll(".drop").forEach(x=>x!==b&&x.classList.remove("drop"));b.classList.add("drop")};
   T.ondragleave=e=>{const b=e.target.closest(".on");if(b&&!b.contains(e.relatedTarget))b.classList.remove("drop")};
-  T.ondrop=e=>{e.preventDefault();const b=e.target.closest(".on[data-o]");const a=orgDrag;orgDrag=null;if(!b||a==null)return;orgLink(a,+b.dataset.o)};
-  T.ondragend=()=>{orgDrag=null;T.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"))}}
+  T.ondrop=e=>{e.preventDefault();if(orgDragP!=null){const p=person(orgDragP);orgDragP=null;const a=e.target.closest("[data-ar]");if(a){const [rid,aid]=a.dataset.ar.split("_").map(Number);return orgMove(p,rid,aid)}const b=e.target.closest(".on[data-o]");if(b&&b.dataset.o!=="0")orgMove(p,+b.dataset.o,0);return}const b=e.target.closest(".on[data-o]");const a=orgDrag;orgDrag=null;if(!b||a==null)return;orgLink(a,+b.dataset.o)};
+  T.ondragend=()=>{orgDrag=null;orgDragP=null;T.querySelectorAll(".drop").forEach(x=>x.classList.remove("drop"))}}
  // pannello
  const pp=$("orgp"),lvOpt=v=>S.levels.map((n,i)=>`<option value="${i+1}"${i+1===v?" selected":""}>${orgE(n)}</option>`).join("");
  const warn=noR.length?`<div class="orgwarn">Enti senza responsabile: ${noR.map(r=>orgE(r.name)).join(", ")}</div>`:"";
@@ -2028,7 +2041,9 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
  pp.innerHTML=`<h3>${orgE(r.name)}</h3><div class="muted" style="font-size:12px">Dipende da ${orgE(orgPar(r.id)?repName(orgPar(r.id)):"Ergotech")}${rs.length?" · resp. "+rs.map(p=>orgE(p.name)).join(", "):""}</div>
   ${ed?`<label class="l" for="ogpar">Dipende da</label><select id="ogpar"><option value="0">Ergotech (in cima)</option>${R.filter(x=>x.id!==r.id&&!orgUnder(r.id,x.id)).map(x=>`<option value="${x.id}"${x.id===orgPar(r.id)?" selected":""}>${orgE(x.name)}</option>`).join("")}</select>
    <label class="l" for="ogname">Nome ente</label><input id="ogname" value="${orgE(r.name)}">`:""}
-  <label class="l">Persone (${pl.length})</label><ul class="pl">${pl.map(p=>`<li><span>${orgE(p.name)}</span>${ed?`<select data-olv="${p.id}" aria-label="Livello di ${orgE(p.name)}">${lvOpt(lvl(p))}</select>`:`<span class="muted">${orgE(lvName(p))}</span>`}</li>`).join("")||'<li class="muted">Nessuna persona</li>'}</ul>
+  ${ed?`<label class="l">Aree (${areasOf(r.id).length})</label><ul class="pl">${areasOf(r.id).map(a=>`<li><span style="width:12px;height:12px;border-radius:50%;background:${a.col};flex:none"></span><input data-oan="${a.id}" value="${orgE(a.name)}" aria-label="Nome area" style="flex:1;min-height:32px;font-size:14px;padding:4px 8px"><span class="muted" style="font-size:12px">${pl.filter(p=>p.area===a.id).length}</span><button data-oad="${a.id}" aria-label="Elimina area ${orgE(a.name)}">✕</button></li>`).join("")||'<li class="muted">Nessuna area</li>'}</ul>
+   <div class="row" style="gap:6px;margin-top:6px"><input id="oaa" placeholder="Nuova area" style="flex:1"><button id="oab">Aggiungi area</button></div>`:""}
+  <label class="l">Persone (${pl.length})</label><ul class="pl">${pl.map(p=>`<li style="flex-wrap:wrap"><span style="flex:1 1 100%;font-weight:600">${orgE(p.name)}</span>${ed?`<select data-olv="${p.id}" aria-label="Livello di ${orgE(p.name)}">${lvOpt(lvl(p))}</select>${areasOf(r.id).length?`<select data-oar="${p.id}" aria-label="Area di ${orgE(p.name)}"><option value="0">Senza area</option>${areasOf(r.id).map(a=>`<option value="${a.id}"${a.id===p.area?" selected":""}>${orgE(a.name)}</option>`).join("")}</select>`:""}<select data-orp="${p.id}" aria-label="Ente di ${orgE(p.name)}">${R.map(x=>`<option value="${x.id}"${x.id===r.id?" selected":""}>${orgE(x.name)}</option>`).join("")}</select>`:`<span class="muted">${orgE(lvName(p))}${areaOf(p)?" · "+orgE(areaOf(p).name):""}</span>`}</li>`).join("")||'<li class="muted">Nessuna persona</li>'}</ul>
   ${fol.length?`<label class="l">Seguono anche questo ente</label><ul class="pl">${fol.map(p=>`<li><span>${orgE(p.name)}</span><span class="muted">${orgE(lvName(p))} · ${orgE(repName(p.rep))}</span></li>`).join("")}</ul>`:""}
   ${ed?`<label class="l" for="ogn">Aggiungi persona a ${orgE(r.name)}</label><input id="ogn" placeholder="Nome e cognome"><div class="row" style="gap:6px;margin-top:6px"><select id="ogl" aria-label="Livello">${lvOpt(1)}</select><button class="pri" id="ogb">Aggiungi</button></div>
    <label class="l" for="ogpaste">Incolla da Excel</label><textarea id="ogpaste" rows="4" style="width:100%;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit" placeholder="Copia la colonna dei nomi da Excel e incollala qui (una persona per riga). Una seconda colonna con il livello (es. Responsabile) è facoltativa."></textarea>
@@ -2039,6 +2054,11 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
  if(!ed)return;
  $("ogpar").onchange=e=>orgLink(r.id,+e.target.value);
  $("ogname").onchange=e=>{const v=e.target.value.trim();if(!v)return toast("Il nome non può essere vuoto");r.name=v;save();fillWho();toast("Ente rinominato");render()};
+ pp.querySelectorAll("[data-oar]").forEach(c=>c.onchange=()=>orgMove(person(+c.dataset.oar),r.id,+c.value));
+ pp.querySelectorAll("[data-orp]").forEach(c=>c.onchange=()=>orgMove(person(+c.dataset.orp),+c.value,0));
+ pp.querySelectorAll("[data-oan]").forEach(i=>i.onchange=()=>{const a=areasOf(r.id).find(x=>x.id===+i.dataset.oan),v=i.value.trim();if(!a)return;if(!v)return toast("Il nome non può essere vuoto");if(areasOf(r.id).some(x=>x!==a&&x.name.toLowerCase()===v.toLowerCase()))return toast("Area già presente");a.name=v;save();toast("Area rinominata");render()});
+ pp.querySelectorAll("[data-oad]").forEach(b=>b.onclick=()=>confirm2(b,()=>{const a=areasOf(r.id).find(x=>x.id===+b.dataset.oad);if(!a)return;r.aree=r.aree.filter(x=>x!==a);S.people.forEach(q=>{if(q.rep===r.id&&q.area===a.id)delete q.area});if(!r.aree.length)delete r.aree;save();toast("Area eliminata: le sue persone restano nell'ente senza area");render()}));
+ {const aa=()=>{const v=$("oaa").value.trim();if(!v)return toast("Scrivi il nome dell'area");r.aree=r.aree||[];if(r.aree.some(a=>a.name.toLowerCase()===v.toLowerCase()))return toast("Area già presente");const id=Math.max(0,...r.aree.map(a=>a.id))+1;r.aree.push({id,name:v,col:ACOL0[(id-1)%ACOL0.length]});OPEN.add(r.id);save();toast("Area "+v+" aggiunta a "+r.name);render();setTimeout(()=>$("oaa")&&$("oaa").focus(),0)};$("oab").onclick=aa;$("oaa").onkeydown=e=>{if(e.key==="Enter")aa()}}
  pp.querySelectorAll("[data-olv]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.olv);p.lvl=+c.value;logIt(p.id,"livello: "+lvName(p));save();toast(p.name+": "+lvName(p));render()});
  const add=()=>{const v=$("ogn").value.trim();if(!v)return toast("Scrivi il nome");const lv=+$("ogl").value,nd=todayIso;
   if(isAutoRep(r))return toast("Montastampi: le persone si gestiscono dalla scheda Regole > Individuali");
