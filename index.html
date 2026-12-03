@@ -487,7 +487,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.7.1",APP_REV_DATE="02/12/2026";
+const APP_REV="16.7.2",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -2057,10 +2057,10 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     for(const rp of repsOf(V)){
     const inR=p=>rp.id===-1?!S.reparti.find(r=>r.id===p.rep):p.rep===rp.id,grp=V.filter(inR),grpA=VA.filter(inR);
     h+=`<tr class="rep"><td colspan="${days.length+1}"><span class="repn">${rp.name}</span></td></tr>`;
-    const AR=areasOf(rp.id),aix=p=>AR.findIndex(a=>a.id===p.area);let lastA=null;
-    if(AR.length)grp.sort((a,b)=>aix(a)-aix(b));
+    const AR=areasOf(rp.id),aix=p=>AR.findIndex(a=>a.id===p.area),capo=p=>lvl(p)>=2?lvl(p):0;let lastA=null;
+    grp.sort((a,b)=>capo(b)-capo(a)||(AR.length?aix(a)-aix(b):0));
     for(const p of grp){
-      if(AR.length){const a=areaOf(p),k=a?a.id:0;if(k!==lastA){lastA=k;if(a)h+=`<tr class="area"><td colspan="${days.length+1}"><span class="arn" style="--ac:${a.col}">${esc(a.name)}</span></td></tr>`}}
+      if(AR.length){const a=capo(p)?null:areaOf(p),k=a?a.id:0;if(k!==lastA){lastA=k;if(a)h+=`<tr class="area"><td colspan="${days.length+1}"><span class="arn" style="--ac:${a.col}">${esc(a.name)}</span></td></tr>`}}
       const mine=p.id===me;
       const pn=p.name.trim().split(/\s+/),sn=pn.length>1?pn[0]+" "+pn[pn.length-1][0]+".":p.name;
       const pa=areaOf(p);h+=`<tr><td class="name${pa?" har":""}"${pa?` style="--ac:${pa.col}"`:""} title="${p.name}${pa?" · "+esc(pa.name):""} · ${PROF[p.prof]}"><span class="nf">${p.name}</span><span class="ns">${sn}</span></td>`;
