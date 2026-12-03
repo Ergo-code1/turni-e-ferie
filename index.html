@@ -487,7 +487,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.7.0",APP_REV_DATE="02/12/2026";
+const APP_REV="16.7.1",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -2045,10 +2045,11 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     for(const day of days){const w=D(day).getDay();h+=`<th class="${S.fest.includes(day)?"fest":w%6===0?"we":""}${ms(day)}${day===todayIso?" tdh":""}"${day===todayIso?' id="tdh"':""} data-hd="${day}">${"DLMMGVS"[w]}<br>${+day.slice(8)}</th>`}
     h+="</tr>";
     const VA=vis(),GR0=repsOf(VA).filter(r=>r.id!==-1);
-    if(!GRI&&me&&TFD.kind==="firebase"&&Array.isArray(TFD.reps)){GRI=true;const sg=segue(person(me)),a=GR0.map(r=>r.id).filter(id=>sg.includes(id));if(a.length&&a.length<GR0.length)grSel=a}if(grSel)grSel=grSel.filter(id=>GR0.some(r=>r.id===id));if(grSel&&!grSel.length)grSel=null;
+    if(!GRI&&me&&TFD.kind==="firebase"&&Array.isArray(TFD.reps)){GRI=true;const sg=segue(person(me)),a=GR0.map(r=>r.id).filter(id=>sg.includes(id));if(a.length&&a.length<GR0.length)grSel=a}if(grSel)grSel=grSel.filter(id=>GR0.some(r=>r.id===id));
     const gOn=id=>!grSel||grSel.includes(id),gq=gQ.trim().toLowerCase();
-    $("greps").innerHTML=GR0.length>1?`<span class="cl muted" style="font-size:12px;font-weight:600">Enti da mostrare</span>${GR0.map(r=>`<label class="chip"><input type="checkbox" data-gr="${r.id}"${gOn(r.id)?" checked":""}>${esc(r.name)}</label>`).join("")}${grSel?'<button class="ghost" id="grall">Tutti</button>':""}`:"";
-    $("greps").querySelectorAll("[data-gr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.gr;let a=grSel?[...grSel]:GR0.map(r=>r.id);a=a.filter(x=>x!==id);if(c.checked)a.push(id);if(!a.length){c.checked=true;return toast("Lascia almeno un ente selezionato")}grSel=a.length===GR0.length?null:a;if(c.checked)repsOn([id]);render()});
+    $("greps").innerHTML=GR0.length>1?`<span class="cl muted" style="font-size:12px;font-weight:600">Enti da mostrare</span>${GR0.map(r=>`<label class="chip"><input type="checkbox" data-gr="${r.id}"${gOn(r.id)?" checked":""}>${esc(r.name)}</label>`).join("")}${grSel?'<button class="ghost" id="grall">Tutti</button>':""}${grSel&&!grSel.length?"":'<button class="ghost" id="grnone">Togli tutti</button>'}`:"";
+    $("greps").querySelectorAll("[data-gr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.gr;let a=grSel?[...grSel]:GR0.map(r=>r.id);a=a.filter(x=>x!==id);if(c.checked)a.push(id);grSel=a.length===GR0.length?null:a;if(c.checked)repsOn([id]);render()});
+    if($("grnone"))$("grnone").onclick=()=>{grSel=[];render()};
     if($("grall"))$("grall").onclick=()=>{grSel=null;repsOn();render()};
     if($("gfind").value!==gQ)$("gfind").value=gQ;
     const V=VA.filter(p=>(p.id===me||gOn(S.reparti.some(r=>r.id===p.rep)?p.rep:-1))&&(!gq||p.id===me||p.name.toLowerCase().includes(gq)));
