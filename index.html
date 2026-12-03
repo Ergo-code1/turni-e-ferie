@@ -438,6 +438,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 <section id="v-imp" hidden>
 <p class="muted" id="impnote" hidden></p>
 <details class="fold adm" id="fdntf"><summary><span>Notifiche e comunicazioni</span></summary><div class="fb" id="ntfadm"></div></details>
+<details class="fold adm" id="fdcom"><summary><span>Chi può inviare comunicazioni</span></summary><div class="fb" id="comaut"></div></details>
 <details class="fold adm" id="fdrep"><summary><span>Reparti</span></summary><div class="fb"><p class="muted" style="margin-top:-6px">Ogni persona vede solo il proprio reparto. Togli la spunta «Visualizzatori» per nascondere un reparto agli utenti in sola lettura.</p><div id="reps"></div><div class="row" style="margin-top:8px"><input id="radd" placeholder="Nome reparto" style="flex:1;min-width:0"><button id="raddb">Aggiungi reparto</button></div></div></details>
 <details class="fold" id="fdpers"><summary><span>Persone</span></summary><div class="fb"><div class="row" style="justify-content:flex-end;margin-bottom:6px"><div class="row"><input id="pfind" placeholder="Cerca nome" aria-label="Cerca persona" style="width:160px"><select id="pfrep" aria-label="Filtra ente"></select><select id="pflv" aria-label="Filtra livello"></select></div></div><p class="muted" style="margin:0 0 12px">Livello: chi approva le richieste e riceve gli avvisi è il livello subito sopra, nei reparti in comune. "Responsabile anche di": altri reparti che segue. "Può vedere": quali reparti consulta. Direttore e Dirigenza possono non avere reparto né piano turni. Ogni nuova persona riceve subito l'accesso con password 123 e al primo accesso deve sceglierne una sua.</p><div id="ppl"></div></div></details>
 <details class="fold adm" id="fdpaginaor"><summary><span>Pagina Ore</span></summary><div class="fb"><p class="muted" style="margin-top:-6px">Chi può vedere le ore dei reparti a cui ha accesso, oltre all'amministratore. Tutte le altre persone vedono solo le proprie ore.</p><div id="oresee"></div></div></details>
@@ -487,7 +488,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.8.0",APP_REV_DATE="02/12/2026";
+const APP_REV="16.8.1",APP_REV_DATE="02/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1175,7 +1176,7 @@ const festOnly=()=>!canSet()&&feFlag();
 const canImp=()=>canSet()||feFlag();
 let yrSel=null;
 // chi approva: il primo livello sopra, nei reparti in comune; se manca sale al successivo
-function approvers(q){const c=S.people.filter(x=>x.id!==q.id&&lvl(x)>lvl(q)&&segue(x).some(r=>segue(q).includes(r)));if(!c.length)return isDG(q)?[]:(S.dg||[]).filter(id=>id!==q.id).map(person).filter(Boolean);const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)}
+function approvers(q){const c=S.people.filter(x=>x.id!==q.id&&lvl(x)>lvl(q)&&segue(x).some(r=>segue(q).includes(r)));if(!c.length){if(isDG(q))return[];let r=(S.reparti.find(x=>x.id===q.rep)||{}).par,k=0;while(r&&k++<50){const R=orgResp(r).filter(x=>x.id!==q.id);if(R.length)return R;r=(S.reparti.find(x=>x.id===r)||{}).par}return (S.dg||[]).filter(id=>id!==q.id).map(person).filter(Boolean)}const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)}
 const isAppr=(pid)=>!ro&&(!me||approvers(person(pid)).some(x=>x.id===me));
 const PW0="123";
 const genPw=()=>"Turni-"+String(Math.floor(1000+Math.random()*9000));
@@ -1376,7 +1377,19 @@ var NB=null,MODQ=null,MODT=null,COMOFF=null,COMK=null,COM={},PUSHM=null;
 var ADM=999999999,ntfOn=()=>S.ntfOn!==false,comOn=()=>S.comOn!==false;
 var rcId=()=>LOGGED==="a"?(S.admCom?ADM:0):(LOGGED&&LOGGED[0]==="p"?+LOGGED.slice(1):0);
 var apTo=q=>{const a=approvers(q).map(x=>x.id);return a.length?a:(S.admNtf?[ADM]:[])};
-function ntfAdm(){const w=$("ntfadm");if(!w)return;$("fdntf").hidden=LOGGED!=="a";if(LOGGED!=="a")return;
+function comAut(){const w=$("comaut");if(!w)return;$("fdcom").hidden=LOGGED!=="a";if(LOGGED!=="a")return;
+ const E=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+ const P=S.people.filter(p=>p.com).sort(pOrd),V=(S.viewers||[]).filter(v=>v.com).sort((a,b)=>a.name.localeCompare(b.name));
+ const cand=[...S.people.filter(p=>!p.com&&(p.acc||inGrid(p))).map(p=>({k:"p"+p.id,n:p.name,d:p.rep?repName(p.rep):"Direzione generale"})),...(S.viewers||[]).filter(v=>!v.com).map(v=>({k:"v"+v.id,n:v.name,d:"visualizzatore"}))].sort((a,b)=>a.n.localeCompare(b.n));
+ const row=(k,n,d)=>`<li style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${E(n)}</b> <span class="muted" style="font-size:12px">· ${E(d)}</span></span><button data-cax="${k}" aria-label="Togli autorizzazione a ${E(n)}">Togli</button></li>`;
+ w.innerHTML=`<p class="muted" style="margin-top:-6px">Possono inserire comunicazioni nella scheda Avvisi e vederne lo stato di lettura. L'amministratore può sempre.${comOn()?"":" <b>Le comunicazioni ora sono spente per tutti</b> (Notifiche e comunicazioni)."}</p>
+ <ul style="list-style:none;margin:0;padding:0">${P.map(p=>row("p"+p.id,p.name,(p.rep?repName(p.rep):"Direzione generale")+" · "+lvName(p))).join("")}${V.map(v=>row("v"+v.id,v.name,"visualizzatore")).join("")||""}${P.length+V.length?"":'<li class="muted">Nessuno oltre all\'amministratore</li>'}</ul>
+ <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><input id="caf" list="cal" placeholder="Aggiungi: scrivi il nome" style="flex:1;min-width:200px"><datalist id="cal">${cand.map(c=>`<option value="${E(c.n)}">${E(c.d)}</option>`).join("")}</datalist><button class="pri" id="cab">Autorizza</button></div>`;
+ const set=(k,on)=>{const o=k[0]==="p"?person(+k.slice(1)):(S.viewers||[]).find(v=>v.id===+k.slice(1));if(!o)return;if(on)o.com=true;else delete o.com;save();toast((on?"Autorizzato: ":"Autorizzazione tolta: ")+o.name);render()};
+ w.querySelectorAll("[data-cax]").forEach(b=>b.onclick=()=>set(b.dataset.cax,false));
+ const add=()=>{const v=$("caf").value.trim().toUpperCase(),m=cand.filter(c=>c.n.trim().toUpperCase()===v);if(!m.length)return toast("Scegli un nome dall'elenco");if(m.length>1)return toast("Ci sono più persone con questo nome: usa la spunta nella loro scheda");set(m[0].k,true);setTimeout(()=>$("caf")&&$("caf").focus(),0)};
+ $("cab").onclick=add;$("caf").onkeydown=e=>{if(e.key==="Enter")add()}}
+function ntfAdm(){comAut();const w=$("ntfadm");if(!w)return;$("fdntf").hidden=LOGGED!=="a";if(LOGGED!=="a")return;
  const ck=(id,on,t,d)=>`<label class="chk wide"><input type="checkbox" id="${id}"${on?" checked":""}> <span><strong>${t}</strong> · ${d}</span></label>`;
  w.innerHTML=`<p class="muted" style="margin-top:-6px">Per tutta l'app</p>`
   +ck("nto",ntfOn(),"Notifiche attive","se spento nessuno riceve notifiche sul telefono (richieste, esiti, turni, piano ferie, comunicazioni)")
