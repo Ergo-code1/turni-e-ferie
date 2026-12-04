@@ -489,7 +489,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.9.2",APP_REV_DATE="04/12/2026";
+const APP_REV="16.9.3",APP_REV_DATE="04/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -667,6 +667,8 @@ async function fbInit(){
  if(!window.firebase){const u=m=>"https://www.gstatic.com/firebasejs/"+FB_VER+"/firebase-"+m+"-compat.js";bootMsg("Collegamento al server…");try{await tfScript(u("app"),20000);await Promise.all([tfScript(u("auth"),20000),tfScript(u("firestore"),20000)])}catch(e){bootStuck("Connessione lenta o assente: impossibile raggiungere il server.");throw Object.assign(e,{code:"tf-stuck"})}}
  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
  const auth=firebase.auth(),db=firebase.firestore();
+  // Safari/iPhone: il canale in streaming di Firestore a volte resta bloccato ("Caricamento dei dati…" senza fine): si usa il long polling
+  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)||/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)){try{db.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}}
  bootMsg("Verifica dell'accesso…");const user=await new Promise((res,rej)=>{let done=false;const off=auth.onAuthStateChanged(x=>{if(done)return;done=true;clearTimeout(t);off();try{sessionStorage.removeItem("tf-fbfix")}catch(e){}res(x)});
   const t=setTimeout(()=>{if(done)return;done=true;let fx=null;try{fx=sessionStorage.getItem("tf-fbfix")}catch(e){}if(!fx){fbReset();return}bootStuck("Il telefono non risponde alla verifica dell'accesso.");rej(Object.assign(new Error("auth bloccato"),{code:"tf-stuck"}))},8000)});
  TFD.fb={db,auth};

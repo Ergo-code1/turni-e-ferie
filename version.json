@@ -1,1 +1,1 @@
-{"ver": "16.9.2", "rev": 16.9, "date": "04/12/2026", "note": "App installata su iPhone: apertura corretta (pagina senza redirect, font non bloccanti, rete con tempo massimo)"}
+{"ver": "16.9.3", "rev": 16.9, "date": "04/12/2026", "note": "iPhone/Safari: caricamento dei dati non più bloccato (collegamento a Firestore compatibile con Safari)"}
