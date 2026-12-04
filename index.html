@@ -251,6 +251,7 @@ tr.rep td{padding:10px 0 0!important;text-align:left}
 .bdg{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--rcfg);color:#fff;font-size:11px;font-weight:700;line-height:1;font-family:var(--sans)}
 :root[data-theme="dark"] .bdg{color:#1d0b09;background:#f2aaa0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bdg{color:#1d0b09;background:#f2aaa0}}
+@keyframes tfspin{to{transform:rotate(360deg)}}.tfspin{display:inline-block;width:18px;height:18px;border:3px solid var(--line,#cbd5e1);border-top-color:var(--accent,#2563eb);border-radius:50%;animation:tfspin .8s linear infinite;vertical-align:middle;margin-right:8px;flex:none}.tfld{display:flex;align-items:center}
 #lgc{position:fixed;inset:0;z-index:39;background:var(--bg,#0d121d);display:grid;place-items:center;padding:16px}#lgc,#lgc *{box-sizing:border-box}#lgc .box{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(100%,380px);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}#lgc label{display:flex;flex-direction:column;gap:4px}#lgc .chk{flex-direction:row;align-items:center;gap:8px}.acc label.chk:has([id^=pnp]){display:none!important}#grid th.tdh,#pfegrid th.tdh{box-shadow:inset 0 -3px 0 var(--hi);color:var(--hi);font-weight:800}#ore tr.otot td{background:var(--soft)}#ore tr.ogt td{border-top:2px solid var(--line)}#whoname{font-weight:600;align-self:flex-end;padding:6px 0}
 .ovl{position:fixed;inset:0;background:rgb(0 0 0/.5);display:grid;place-items:center;z-index:40;padding:16px}
 .ovl .box{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(100%,460px);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px;max-height:90vh;overflow:auto}
@@ -477,7 +478,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 </section>
 
 
-<div id="lgc"><div class="box"><strong>Turni e Ferie · Ergotech</strong><span class="muted">Caricamento dei dati…</span></div></div>
+<div id="lgc"><div class="box"><strong>Turni e Ferie · Ergotech</strong><span class="tfld"><span class="tfspin"></span><span class="muted">Caricamento dei dati…</span></span></div></div><script>window.__ck=function(t){try{var m=document.querySelector("#lgc .muted");if(m&&!document.getElementById("lgu"))m.textContent=t}catch(e){}}</script><script>(function(){function sh(m){try{var c=document.getElementById("lgc");if(!c||c.hidden||document.getElementById("lgu"))return;var b=c.querySelector(".box");if(!b)return;var d=document.getElementById("bterr");if(!d){d=document.createElement("div");d.id="bterr";d.style.cssText="font:12px monospace;color:#b91c1c;white-space:pre-wrap;word-break:break-word;max-height:30vh;overflow:auto";b.appendChild(d)}d.textContent+=(d.textContent?"\n":"")+"Errore: "+m}catch(e){}}addEventListener("error",function(e){sh((e.message||"")+" @"+(e.lineno||"?")+":"+(e.colno||"?"))});addEventListener("unhandledrejection",function(e){var r=e.reason;sh("promessa: "+(r&&(r.message||r.code)||r))});window.__tfShowErr=sh})()</script>
 <div class="ovl" id="msovl" hidden><div class="box" id="msbox" role="dialog" aria-modal="true"></div></div>
 
 <div class="sheet" id="sheet" hidden></div>
@@ -489,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.9.5",APP_REV_DATE="04/12/2026";
+const APP_REV="16.10.0",APP_REV_DATE="04/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -626,7 +627,7 @@ function fbAppLogin(auth){return new Promise(res=>{const c=$("lgc");c.hidden=fal
   try{await auth.setPersistence($("lgr").checked?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION)}catch(e){}
   try{try{await auth.signInWithEmailAndPassword(em?u:fem(u),fpw(pw))}catch(e0){if(pw.length>=6&&e0.code!=="auth/too-many-requests")await auth.signInWithEmailAndPassword(em?u:fem(u),pw);else throw e0}}
   catch(e){if(u==="admin"&&pw===PW0&&e.code!=="auth/too-many-requests"){try{await auth.createUserWithEmailAndPassword(fem(u),fpw(pw))}catch(e2){return bad(fbErr(e))}}else return bad(fbErr(e))}
-  x.textContent="Caricamento dei dati…";res()};
+  x.innerHTML='<span class="tfld"><span class="tfspin"></span>Caricamento dei dati…</span>';res()};
  $("lgok").onclick=go;$("lgp").onkeydown=e=>{if(e.key==="Enter")go()};$("lgu").onkeydown=e=>{if(e.key==="Enter")$("lgp").focus()};setTimeout(()=>$("lgu").focus(),50)})}
 function fbKey(){const w=TFD.who;if(w){if(w.user==="admin")return "a";if(w.pid&&S.people.some(x=>x.id===w.pid&&x.acc))return "p"+w.pid;if(w.vid&&(S.viewers||[]).some(x=>x.id===w.vid))return "v"+w.vid}const em=(TFD.fb&&TFD.fb.auth.currentUser&&TFD.fb.auth.currentUser.email)||"",u=em.split("@")[0];if(!u)return null;if(u==="admin")return "a";
  const p=S.people.find(x=>x.acc&&(x.acc.fbu||x.acc.user)===u);if(p)return "p"+p.id;const v=(S.viewers||[]).find(x=>(x.fbu||x.user)===u);return v?"v"+v.id:null}
@@ -667,8 +668,9 @@ async function fbInit(){
  if(!window.firebase){const u=m=>"https://www.gstatic.com/firebasejs/"+FB_VER+"/firebase-"+m+"-compat.js";bootMsg("Collegamento al server…");try{await tfScript(u("app"),20000);await Promise.all([tfScript(u("auth"),20000),tfScript(u("firestore"),20000)])}catch(e){bootStuck("Connessione lenta o assente: impossibile raggiungere il server.");throw Object.assign(e,{code:"tf-stuck"})}}
  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
  const auth=firebase.auth(),db=firebase.firestore();
-  // Safari/iPhone: il canale in streaming di Firestore a volte resta bloccato ("Caricamento dei dati…" senza fine): si usa il long polling
-  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)||/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)){try{db.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}}
+  // Safari/iPhone: senza un'attesa massima breve Firestore aspettava fino a 30 s prima di caricare i nuovi dati; copia dei dati sul telefono per aperture rapide
+  try{db.settings({experimentalAutoDetectLongPolling:true,experimentalLongPollingOptions:{timeoutSeconds:5},merge:true})}catch(e){}
+  try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
  bootMsg("Verifica dell'accesso…");const user=await new Promise((res,rej)=>{let done=false;const off=auth.onAuthStateChanged(x=>{if(done)return;done=true;clearTimeout(t);off();try{sessionStorage.removeItem("tf-fbfix")}catch(e){}res(x)});
   const t=setTimeout(()=>{if(done)return;done=true;let fx=null;try{fx=sessionStorage.getItem("tf-fbfix")}catch(e){}if(!fx){fbReset();return}bootStuck("Il telefono non risponde alla verifica dell'accesso.");rej(Object.assign(new Error("auth bloccato"),{code:"tf-stuck"}))},8000)});
  TFD.fb={db,auth};
@@ -903,7 +905,7 @@ async function loadAcc(){const el=$("vacc");if(!el)return;if(me||ro){el.innerHTM
   el.innerHTML=`<div class="row" style="justify-content:space-between"><strong>Accessi di oggi: ${tot}</strong><button class="ghost" id="vaccr" aria-label="Aggiorna accessi">↻</button></div>`
    +(S.viewers.length?S.viewers.map(v=>{const t=B["v"+v.id],d=t&&t.toDate?t.toDate():null;return `<div class="row" style="justify-content:space-between;padding:2px 0;font-size:13px"><span>${esc(v.name)}</span><span class="muted">ultimo: ${d?d.toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"mai"} · oggi ${A["v"+v.id]||0}</span></div>`}).join(""):"");
   $("vaccr").onclick=loadAcc}catch(e){el.innerHTML='<p class="muted">Accessi non leggibili ('+esc(e.code||e.message)+')</p>'}}
-function ldStep(n){const x=$("lgx");if(x&&!x.hidden&&/^Caricamento dei dati/.test(x.textContent))x.textContent="Caricamento dei dati… ("+n+"/5)"}
+function ldStep(n){const x=$("lgx");if(x&&!x.hidden&&/^Caricamento dei dati/.test(x.textContent))x.innerHTML='<span class="tfld"><span class="tfspin"></span>Caricamento dei dati… ('+n+'/5)</span>'}
 async function fbStart(){const db=TFD.fb.db;ldStep(1);TFD.who=await fbWho();ldStep(2);trackViewer();
  if(!TFD.who){const e=new Error("utente non abilitato");e.code="permission-denied";throw e}
  const adm=TFD.who.user==="admin";
@@ -2631,7 +2633,8 @@ function tfAfter(){
 rulInit();
 ["acrul","acgiro","acgen"].forEach(id=>$(id).addEventListener("toggle",()=>{if($(id).open)render()}));
 
-render();
+if(!FIREBASE_CONFIG)try{render()}catch(e){console.error("primo disegno",e);window.__tfErr0=e;try{window.__tfShowErr("primo disegno: "+(e&&e.message||e))}catch(_){}}
+
 let BOOTP;{let k0=null;try{k0=localStorage.getItem("tf-login")}catch(e){}if(!k0&&!FIREBASE_CONFIG)showLogin()}
 BOOTP=tfBoot().catch(e=>{TFD.ready=true;toast("Errore nel caricamento dei dati: "+(e&&e.message||e));loginGate()});
 setTimeout(()=>{if(!TFD.ready&&$("lgc")&&!$("lgc").hidden&&!$("lgu"))$("lgc").querySelector(".muted").textContent="Collegamento ai dati lento: controlla la connessione…"},12000);
