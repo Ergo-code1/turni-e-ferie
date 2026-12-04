@@ -1,13 +1,22 @@
 // Service worker Turni e Ferie · Ergotech
 // Aumentare REV insieme ad APP_REV (index.html) e a version.json a ogni pubblicazione.
-const REV=46;
+const REV=47;
 const CACHE = "turni-ergotech-r" + REV;
-// Notifiche push (Firebase Cloud Messaging): mostrate dal browser anche ad app chiusa; il tocco apre l'app
-try {
-  importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
-  firebase.initializeApp({apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"});
-  firebase.messaging();
-} catch (e) {}
+// Notifiche push (Firebase Cloud Messaging) gestite qui senza caricare le librerie Firebase (apertura più veloce, specie su iPhone)
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) {}
+  const n = d.notification || {}, o = d.fcmOptions || (d.webpush && d.webpush.fcmOptions) || {};
+  const link = o.link || (d.data && d.data.link) || "./";
+  e.waitUntil(self.registration.showNotification(n.title || "Turni e Ferie", { body: n.body || "", icon: "icon-192-v2.png", badge: "icon-192-v2.png", tag: n.tag || undefined, renotify: !!n.tag, data: { link } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const link = (e.notification.data && e.notification.data.link) || "./";
+  e.waitUntil((async () => {
+    for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) if (c.url.includes("/turni-e-ferie/")) { await c.focus(); return; }
+    await self.clients.openWindow(link);
+  })());
+});
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192-v2.png", "./icon-512-v2.png", "./apple-touch-icon-v2.png", "./favicon-v2.png"];
 
 self.addEventListener("install", e => {

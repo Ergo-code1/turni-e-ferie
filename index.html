@@ -489,7 +489,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.9.0",APP_REV_DATE="03/12/2026";
+const APP_REV="16.9.1",APP_REV_DATE="04/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -594,12 +594,16 @@ async function pyRead(){const r=await fetch("/api/tf/state",{cache:"no-store"});
 async function pyWrite(st){const r=await fetch("/api/tf/state",{method:"POST",headers:{"Content-Type":"application/json; charset=utf-8"},body:JSON.stringify(st)});if(!r.ok)throw new Error((await r.text())||("HTTP "+r.status))}
 // --- Firebase (Firestore, SDK compat da CDN). Documenti come in firebase/README.md ---
 const FB_VER="10.12.2";
-const tfScript=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("impossibile caricare "+src));document.head.appendChild(s)});
+const tfScript=(src,ms)=>new Promise((res,rej)=>{const s=document.createElement("script");let t=ms?setTimeout(()=>{s.onload=s.onerror=null;rej(new Error("tempo scaduto: "+src))},ms):0;s.src=src;s.onload=()=>{clearTimeout(t);res()};s.onerror=()=>{clearTimeout(t);rej(new Error("impossibile caricare "+src))};document.head.appendChild(s)});
+// Avvio: messaggio di stato e blocco con Riprova se Firebase non risponde (difetto memoria Safari su iPhone)
+function bootMsg(t){const c=$("lgc");if(c&&!$("lgu")){const m=c.querySelector(".muted");if(m)m.textContent=t}}
+async function fbReset(){try{sessionStorage.setItem("tf-fbfix","1")}catch(e){}try{await new Promise(r=>{const q=indexedDB.deleteDatabase("firebaseLocalStorageDb");q.onsuccess=q.onerror=q.onblocked=r;setTimeout(r,2000)})}catch(e){}location.reload()}
+function bootStuck(why){const c=$("lgc");if(!c||$("lgu"))return;c.hidden=false;c.innerHTML=`<div class="box"><strong>Turni e Ferie · Ergotech</strong><span class="muted">${why}</span><button class="pri" id="bsre">Riprova</button><button id="bsfix">Ripristina accesso</button><span class="muted" style="font-size:12px">Se il problema resta, \"Ripristina accesso\" svuota la memoria di accesso del telefono: poi rientri con nome utente e password.</span></div>`;$("bsre").onclick=()=>location.reload();$("bsfix").onclick=fbReset}
 // Librerie PDF ed Excel: caricate solo quando servono (o in sottofondo dopo l'apertura), per non rallentare l'avvio
 const CDN="https://cdnjs.cloudflare.com/ajax/libs/";let _pdfP=null,_xlsP=null;
 const needPdf=()=>window.jspdf&&window.jspdf.jsPDF.API.autoTable?Promise.resolve():(_pdfP=_pdfP||tfScript(CDN+"jspdf/2.5.1/jspdf.umd.min.js").then(()=>tfScript(CDN+"jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js")).catch(e=>{_pdfP=null;throw e}));
 const needXlsx=()=>window.XLSX?Promise.resolve():(_xlsP=_xlsP||tfScript(CDN+"xlsx/0.18.5/xlsx.full.min.js").catch(e=>{_xlsP=null;throw e}));
-addEventListener("load",()=>setTimeout(()=>{needPdf().catch(()=>{});needXlsx().catch(()=>{})},4000));
+
 // --- Accesso con utenti Firebase personali (nome utente → nome@dominio, password con prefisso interno) ---
 const FB_DOM="turni-ergotech.it",fem=u=>u+"@"+FB_DOM,fpw=p=>"tf#"+p,FBM=!!FIREBASE_CONFIG;
 const fbErr=e=>({"auth/too-many-requests":"Troppi tentativi: riprova tra qualche minuto","auth/network-request-failed":"Connessione assente"})[e&&e.code]||"Nome utente o password errati";
@@ -660,10 +664,11 @@ function fbSync(manual){if(!FBM||LOGGED!=="a"||!TFD.fb)return;if(FBS)return FBS;
  if(ok||manual||fail.length)toast((ok?ok+" accessi attivati su Firebase. ":manual&&!fail.length?"Tutti gli accessi sono già attivi. ":"")+(fail.length?"Non riusciti: "+fail.join(", "):""));
  render()})().finally(()=>{FBS=null});return FBS}
 async function fbInit(){
- if(!window.firebase){const u=m=>"https://www.gstatic.com/firebasejs/"+FB_VER+"/firebase-"+m+"-compat.js";await tfScript(u("app"));await Promise.all([tfScript(u("auth")),tfScript(u("firestore"))])}
+ if(!window.firebase){const u=m=>"https://www.gstatic.com/firebasejs/"+FB_VER+"/firebase-"+m+"-compat.js";bootMsg("Collegamento al server…");try{await tfScript(u("app"),20000);await Promise.all([tfScript(u("auth"),20000),tfScript(u("firestore"),20000)])}catch(e){bootStuck("Connessione lenta o assente: impossibile raggiungere il server.");throw Object.assign(e,{code:"tf-stuck"})}}
  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
  const auth=firebase.auth(),db=firebase.firestore();
- const user=await new Promise(res=>{const off=auth.onAuthStateChanged(x=>{off();res(x)})});
+ bootMsg("Verifica dell'accesso…");const user=await new Promise((res,rej)=>{let done=false;const off=auth.onAuthStateChanged(x=>{if(done)return;done=true;clearTimeout(t);off();try{sessionStorage.removeItem("tf-fbfix")}catch(e){}res(x)});
+  const t=setTimeout(()=>{if(done)return;done=true;let fx=null;try{fx=sessionStorage.getItem("tf-fbfix")}catch(e){}if(!fx){fbReset();return}bootStuck("Il telefono non risponde alla verifica dell'accesso.");rej(Object.assign(new Error("auth bloccato"),{code:"tf-stuck"}))},8000)});
  TFD.fb={db,auth};
  if(!user||user.isAnonymous){if(user)await auth.signOut();await fbAppLogin(auth)}
 }
@@ -977,7 +982,7 @@ async function tfBoot(){
  let remote=null;const errs=[];
  for(const k of order){
   try{if(k==="firebase"){await fbInit();remote=await fbStart()}else if(k==="python")remote=await pyRead();TFD.kind=k;break}
-  catch(e){if(k==="firebase"&&TFD.fb&&TFD.fb.auth.currentUser&&e&&e.code==="tf-migrate"){const c=$("lgc");c.hidden=false;c.innerHTML=`<div class="box"><strong>Aggiornamento in corso</strong><span class="muted">I dati vanno aggiornati alla nuova versione: l'amministratore deve aprire l'app una volta. Riprova tra poco.</span><button id="lgout">Esci</button></div>`;$("lgout").onclick=()=>TFD.fb.auth.signOut().finally(()=>location.reload());return}
+  catch(e){if(e&&e.code==="tf-stuck")return;if(k==="firebase"&&TFD.fb&&TFD.fb.auth.currentUser&&e&&e.code==="tf-migrate"){const c=$("lgc");c.hidden=false;c.innerHTML=`<div class="box"><strong>Aggiornamento in corso</strong><span class="muted">I dati vanno aggiornati alla nuova versione: l'amministratore deve aprire l'app una volta. Riprova tra poco.</span><button id="lgout">Esci</button></div>`;$("lgout").onclick=()=>TFD.fb.auth.signOut().finally(()=>location.reload());return}
   if(k==="firebase"&&TFD.fb&&TFD.fb.auth.currentUser&&e&&e.code==="permission-denied"){const c=$("lgc");c.hidden=false;c.innerHTML=`<div class="box"><strong>Accesso non ancora attivo</strong><span class="muted">Il tuo utente non è ancora abilitato ai dati. Chiedi all'amministratore di attivare gli accessi.</span><button id="lgout">Esci</button></div>`;$("lgout").onclick=()=>TFD.fb.auth.signOut().finally(()=>location.reload());return}errs.push((k==="firebase"?"Firebase":"server locale")+": "+(e&&e.message||e));ovlOff()}
  }
  if(remote&&Array.isArray(remote.versions)&&Array.isArray(remote.reparti)&&Array.isArray(remote.people)){S=remote;const mg=normS();nbReset();TFD.pend=!!mg;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}fillWho()}
