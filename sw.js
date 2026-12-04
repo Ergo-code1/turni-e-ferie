@@ -1,6 +1,6 @@
 // Service worker Turni e Ferie · Ergotech
 // Aumentare REV insieme ad APP_REV (index.html) e a version.json a ogni pubblicazione.
-const REV=50;
+const REV=51;
 const CACHE = "turni-ergotech-r" + REV;
 // Notifiche push (Firebase Cloud Messaging) gestite qui senza caricare le librerie Firebase (apertura più veloce, specie su iPhone)
 self.addEventListener("push", e => {
@@ -42,14 +42,8 @@ const netT = (req, ms, opt) => Promise.race([fetch(req, opt), new Promise((_, re
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET") return;
-  // Pagina: apertura immediata dalla copia salvata, che intanto si aggiorna dalla rete in sottofondo.
-  // Con "Aggiorna ora" (?v=…) o senza copia salvata si va prima in rete.
-  if (req.mode === "navigate" || (url.origin === location.origin && url.pathname.endsWith(".html"))) {
-    const net = netT(new URL("./", self.registration.scope).href, 10000, { cache: "no-store", credentials: "same-origin" }).then(clean).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put("./index.html", c)); } return r; });
-    if (url.searchParams.has("v")) { e.respondWith(net.catch(() => caches.match("./index.html").then(clean)).then(r => r || fetch(req))); return; }
-    e.respondWith(caches.match("./index.html").then(clean).then(hit => { if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net.catch(() => fetch(req)); }));
-    return;
-  }
+  // Pagina: NON passa dal service worker (su iPhone una pagina servita dal service worker poteva restare bianca).
+  if (req.mode === "navigate" || (url.origin === location.origin && url.pathname.endsWith(".html"))) return;
   // version.json: sempre dalla rete
   if (url.pathname.endsWith("version.json")) { e.respondWith(fetch(req, { cache: "no-store" })); return; }
   // Solo file dell'app e librerie (gstatic/cdnjs) passano dal service worker; tutto il resto (Firebase, font Google) va direttamente in rete
