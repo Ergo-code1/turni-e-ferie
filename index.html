@@ -489,7 +489,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.9.3",APP_REV_DATE="04/12/2026";
+const APP_REV="16.9.4",APP_REV_DATE="04/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -903,7 +903,8 @@ async function loadAcc(){const el=$("vacc");if(!el)return;if(me||ro){el.innerHTM
   el.innerHTML=`<div class="row" style="justify-content:space-between"><strong>Accessi di oggi: ${tot}</strong><button class="ghost" id="vaccr" aria-label="Aggiorna accessi">↻</button></div>`
    +(S.viewers.length?S.viewers.map(v=>{const t=B["v"+v.id],d=t&&t.toDate?t.toDate():null;return `<div class="row" style="justify-content:space-between;padding:2px 0;font-size:13px"><span>${esc(v.name)}</span><span class="muted">ultimo: ${d?d.toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"mai"} · oggi ${A["v"+v.id]||0}</span></div>`}).join(""):"");
   $("vaccr").onclick=loadAcc}catch(e){el.innerHTML='<p class="muted">Accessi non leggibili ('+esc(e.code||e.message)+')</p>'}}
-async function fbStart(){const db=TFD.fb.db;TFD.who=await fbWho();trackViewer();
+function ldStep(n){const x=$("lgx");if(x&&!x.hidden&&/^Caricamento dei dati/.test(x.textContent))x.textContent="Caricamento dei dati… ("+n+"/5)"}
+async function fbStart(){const db=TFD.fb.db;ldStep(1);TFD.who=await fbWho();ldStep(2);trackViewer();
  if(!TFD.who){const e=new Error("utente non abilitato");e.code="permission-denied";throw e}
  const adm=TFD.who.user==="admin";
  let cfg=null;await new Promise((res,rej)=>{let f=true;db.doc("turniferie/config").onSnapshot(sn=>{if(sn.exists)C.cfg=sn.data();if(f){f=false;cfg=sn;res()}else fbApplySoon()},e=>{if(f){f=false;rej(e)}})});
@@ -915,17 +916,16 @@ async function fbStart(){const db=TFD.fb.db;TFD.who=await fbWho();trackViewer();
  }
  if(!C.cfg)C.cfg=(await db.doc("turniferie/config").get()).data();
  FBL.per=fbListen("persone",C.per,null);FBL.reg=fbListen("regole",C.reg,null);
- await Promise.all([FBL.per.ready,FBL.reg.ready]);
- const mk=await db.doc(AV3).get();if(!mk.exists){if(!adm){const e=new Error("dati da aggiornare");e.code="tf-migrate";throw e}toast("Prima apertura: copio ferie e turni nella nuova struttura…");await fbMigV3()}
+ const pMc=db.doc(MCFGD).get().catch(()=>null),pMk=db.doc(AV3).get();
+ await Promise.all([FBL.per.ready,FBL.reg.ready]);ldStep(3);
+ const mk=await pMk;if(!mk.exists){if(!adm){const e=new Error("dati da aggiornare");e.code="tf-migrate";throw e}toast("Prima apertura: copio ferie e turni nella nuova struttura…");await fbMigV3()}
  if(adm&&!(mk.exists&&mk.data().app0===APP0)){const q0=APP0Y*10+Math.floor(APP0M/3)+1,old=await db.collection(ACOL).where("aq",">",0).where("aq","<",q0).get();
   for(let i=0;i<old.docs.length;i+=400){const w=db.batch();old.docs.slice(i,i+400).forEach(d=>w.delete(d.ref));await w.commit()}
   await db.doc(AV3).set({app0:APP0},{merge:true})}
  if(adm)try{const q0=APP0Y*10+Math.floor(APP0M/3)+1,om=await db.collection(MCOL).where("aq",">",0).where("aq","<",q0).get();for(let i=0;i<om.docs.length;i+=400){const w=db.batch();om.docs.slice(i,i+400).forEach(d=>w.delete(d.ref));await w.commit()}}catch(e){console.warn("pulizia motivi",e)}
  TFD.reps=fbReps();WQ=winQ();FBL.an=fbListenAn(C.an,TFD.reps);
- await FBL.an.ready;
- try{const c=await db.doc(MCFGD).get();if(c.exists)MCFG=Object.assign({ris:[],vmot:[],pmot:[]},c.data())}catch(e){}
- FBL.mot=mListen(WQ,adm);
- await FBL.mot.ready;
+ try{const c=await pMc;if(c&&c.exists)MCFG=Object.assign({ris:[],vmot:[],pmot:[]},c.data())}catch(e){}
+ FBL.mot=mListen(WQ,adm);ldStep(4);
  // registro: copia una tantum del vecchio log della configurazione (solo admin)
  if(adm&&C.cfg&&Array.isArray(C.cfg.log)&&C.cfg.log.length){try{const pr={};Object.values(C.per).forEach(d=>Object.values(d.p||{}).forEach(q=>pr[q.id]=q.rep||0));const by={};
   C.cfg.log.forEach((e,i)=>{const d0=new Date(e.at),day=isNaN(d0)?todayIso:iso(d0.getFullYear(),d0.getMonth(),d0.getDate()),r=pr[e.pid]||0,id=day+"_"+r;(by[id]=by[id]||{day,rep:r,e:{}}).e["v"+i]=Object.assign({},e,{txt:mSan(e.txt)})});
@@ -935,7 +935,7 @@ async function fbStart(){const db=TFD.fb.db;TFD.who=await fbWho();trackViewer();
   const rs=adm?[0,...Object.values(C.per).flatMap(d=>Object.values(d.p||{}).map(q=>q.rep||0))]:[0,...(TFD.reps||[])];
   [...new Set(rs)].forEach(r=>ws.push(new Promise(res=>{let f=true;offs.push(db.doc("registro/"+todayIso+"_"+r).onSnapshot(sn=>{if(sn.exists)C.rg[r]=sn.data();else delete C.rg[r];if(f){f=false;res()}else fbApplySoon()},e=>{if(f){f=false;res()}}))})));
   return {off:()=>offs.forEach(o=>o()),ready:Promise.all(ws)}})();
- await FBL.rg.ready;
+ await Promise.all([FBL.an.ready,FBL.mot.ready,FBL.rg.ready]);ldStep(5);
  const st=fbAssemble();TFD.sig=fbSigOf(st);TFD.live=true;if(adm)setTimeout(()=>{if(!(TFD.live&&LOGGED==="a"&&TFD.kind==="firebase"))return;Object.entries(C.mot).forEach(([id,d])=>{if(d&&!Object.keys(d.r||{}).length&&!Object.keys(d.o||{}).length)db.doc(MCOL+"/"+id).delete().catch(()=>{})});tfQueue()},4000);return st}
 let FBA=0;
 function fbApplySoon(){if(!TFD.live)return;clearTimeout(FBA);FBA=setTimeout(fbApply,120)}
