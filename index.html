@@ -401,7 +401,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 
 <section id="v-ore" hidden>
   <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 id="otitle" style="margin:0"></h2><div class="row"><button id="yprev" aria-label="Anno precedente">‹</button><strong id="ylab"></strong><button id="ynext" aria-label="Anno successivo">›</button></div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 id="otitle" style="margin:0"></h2><div class="row"><span id="oxl" class="row" hidden><button class="ghost" id="oexp" title="Scarica tutte le persone con tutti i valori, anno mostrato e successivo">⬇ Esporta Excel</button><button class="ghost" id="oimp" title="Ricarica il file modificato: aggiorna maturate, residuo anni precedenti e ore da pianificare">⬆ Carica Excel</button><input type="file" id="oimpf" accept=".xlsx,.xls" hidden></span><button id="yprev" aria-label="Anno precedente">‹</button><strong id="ylab"></strong><button id="ynext" aria-label="Anno successivo">›</button></div></div>
     <div class="row" id="orereps" style="gap:12px;flex-wrap:wrap;margin-bottom:10px"></div><div class="scroll"><table class="ore" id="ore"></table></div>
     <p class="muted" id="onote"></p>
   </div>
@@ -490,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.11.1",APP_REV_DATE="10/12/2026";
+const APP_REV="16.12.0",APP_REV_DATE="11/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -956,7 +956,7 @@ const oreAll=()=>(S.oreSee||[]).includes(me?"p"+me:"v"+ro);
 // Ore di altri: le persone vedono solo i reparti che seguono (proprio + "Responsabile anche di"), mai quelli solo in "Può vedere"
 // Monte ferie: lo inserisce l'admin, il responsabile (livello superiore) per le persone del proprio ente, e ogni responsabile (livello 2+) per sé
 const edMp=q=>{if(!me)return false;const x=person(me);if(!x)return false;if(x.id===q.id)return lvl(x)>=2;return segue(x).includes(q.rep)&&lvl(x)>lvl(q)};
-const oreCan=q=>{if(!me)return oreAll()||canReadM(q);const x=person(me);if(!x)return false;if(x.id===q.id)return true;if(pVw(x))return canReadM(q);if(!segue(x).includes(q.rep))return false;return oreAll()||lvl(x)>lvl(q)};
+const oreCan=q=>{if(hrFlag())return true;if(!me)return oreAll()||canReadM(q);const x=person(me);if(!x)return false;if(x.id===q.id)return true;if(pVw(x))return canReadM(q);if(!segue(x).includes(q.rep))return false;return oreAll()||lvl(x)>lvl(q)};
 const oreOk=()=>{if(!me&&!ro)return true;if(me&&person(me))return true;return oreAll()||MCFG.vmot.includes(ro)};
 // Le persone non abilitate in Impostazioni → Pagina Ore vedono solo le proprie ore
 // La scheda Anno non serve agli operatori (livello 1), salvo i pianificatori
@@ -2249,7 +2249,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     const Y=oy;$("ylab").textContent=Y;
     $("yprev").onclick=()=>{if(oy<=APP0Y)return toast("L'app parte da ottobre "+APP0Y);oy--;render()};$("ynext").onclick=()=>{oy++;render()};
     if(oreOwn()){const p=person(me),t=totals(p,Y),f=v=>v?(+v.toFixed(2)).toLocaleString("it-IT"):"–",K=["fer","pend","mal","l104","ea","st","sw","ds","co","tr","cm"];
-      $("otitle").textContent="Le mie ore";$("orereps").innerHTML="";
+      $("otitle").textContent="Le mie ore";$("orereps").innerHTML="";$("oxl").hidden=true;
       $("ore").innerHTML=`<tr><th class="name">Persona</th><th>Ferie e permessi (h)</th><th>In approvazione (h)</th><th>Malattia (gg)</th><th>104 (h)</th><th>Ingr./usc. anticipati (h)</th><th>Straordinari (h)</th><th>Smart working (gg)</th><th>Donazioni (gg)</th><th>Corsi (gg)</th><th>Trasferte (gg)</th><th>Congedo matr. (gg)</th><th>Ferie maturate anno (h)</th><th>Residuo anni prec. (h)</th><th>Residuo (h)</th><th>Ore da pianificare (h)</th></tr><tr><td class="name">${p.name}</td>${K.map(k=>`<td>${f(t[k])}</td>`).join("")}${(()=>{const mo=(p.monte||{})[Y],ar=arrOf(p,Y),res=mo==null||t.ag?null:mo+(ar||0)-t.fer;return `<td>${mo??"–"}</td><td>${ar??"–"}</td><td class="${res<0?"neg":""}">${res==null?"–":res.toLocaleString("it-IT")}</td><td>${(()=>{const N=pfNeed(p,Y);return N.miss?"–":h1(N.need)})()}</td>`})()}</tr>`;
       $("onote").textContent="Ferie e permessi approvati nell'anno, quelli ancora da approvare, giorni di malattia, ore di 104 e le altre voci. Residuo = ferie maturate nell'anno + residuo anni precedenti − ferie e permessi approvati. Le ferie su sabato, domenica e festivi non sono conteggiate.";
     }else{
@@ -2270,7 +2270,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
       h+=`<tr class="rep"><td colspan="16"><span class="repn">${r.name}</span></td></tr>`;
       for(const p of sortP(all.filter(p=>(S.reparti.some(x=>x.id===p.rep)?p.rep:-1)===r.id))){
         const t=totals(p,Y),mo=(p.monte||{})[Y],ar=arrOf(p,Y),res=mo==null||t.ag?null:mo+(ar||0)-t.fer,pfh=pfhOf(p,Y),Np=pfNeed(p,Y),pfv=Np.miss?null:Np.need;addT(T,t,mo,res,ar,pfv);addT(G,t,mo,res,ar,pfv);
-        h+=`<tr><td class="name">${p.name}</td>${K.map(k=>`<td>${f(t[k])}</td>`).join("")}<td>${edM||edMp(p)?`<input type="number" min="0" step="1" id="mo${p.id}" data-mo="${p.id}" value="${mo??""}" placeholder="ore" aria-label="Ferie maturate ${p.name}">`:(mo??"–")}</td><td>${edM||edMp(p)?`<input type="number" min="0" step="1" id="ar${p.id}" data-ar="${p.id}" value="${ar??""}" placeholder="ore" aria-label="Residuo anni precedenti ${p.name}">`:(ar??"–")}</td><td class="${res<0?"neg":""}">${res==null?"–":res.toLocaleString("it-IT")}</td><td>${edM||edMp(p)||hrFlag()?`<input type="number" min="0" step="1" id="pfh${p.id}" data-pfh="${p.id}" value="${pfh??""}" placeholder="${hrP(Y).mode==="fix"||pfv==null?"ore":h1(pfv)}" title="${hrP(Y).mode==="fix"?"Valore usato dal piano ferie":"Il piano ferie usa ora le percentuali (parametri HR): in grigio il valore calcolato"}" aria-label="Ore da pianificare ${p.name}">`:(pfv==null?"–":h1(pfv))}</td></tr>`}
+        h+=`<tr><td class="name">${p.name}</td>${K.map(k=>`<td>${f(t[k])}</td>`).join("")}<td>${edM||edMp(p)||hrFlag()?`<input type="number" min="0" step="1" id="mo${p.id}" data-mo="${p.id}" value="${mo??""}" placeholder="ore" aria-label="Ferie maturate ${p.name}">`:(mo??"–")}</td><td>${edM||edMp(p)||hrFlag()?`<input type="number" min="0" step="1" id="ar${p.id}" data-ar="${p.id}" value="${ar??""}" placeholder="ore" aria-label="Residuo anni precedenti ${p.name}">`:(ar??"–")}</td><td class="${res<0?"neg":""}">${res==null?"–":res.toLocaleString("it-IT")}</td><td>${edM||edMp(p)||hrFlag()?`<input type="number" min="0" step="1" id="pfh${p.id}" data-pfh="${p.id}" value="${pfh??""}" placeholder="${hrP(Y).mode==="fix"||pfv==null?"ore":h1(pfv)}" title="${hrP(Y).mode==="fix"?"Valore usato dal piano ferie":"Il piano ferie usa ora le percentuali (parametri HR): in grigio il valore calcolato"}" aria-label="Ore da pianificare ${p.name}">`:(pfv==null?"–":h1(pfv))}</td></tr>`}
       h+=trow("Totale "+r.name,T,"otot")}
     if(nR>1)h+=trow("Totale reparti selezionati",G,"otot ogt");
     if(!nR)h+=`<tr><td colspan="16" class="muted">Scegli almeno un reparto.</td></tr>`;
@@ -2278,7 +2278,10 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     $("ore").querySelectorAll("[data-pfh]").forEach(i=>i.onchange=()=>{const p=person(+i.dataset.pfh);p.pfh=p.pfh||{};if(i.value==="")delete p.pfh[Y];else p.pfh[Y]=+i.value;save();toast("Ore da pianificare salvate");render()});
     $("ore").querySelectorAll("[data-mo]").forEach(i=>i.onchange=()=>{const p=person(+i.dataset.mo);p.monte=p.monte||{};if(i.value==="")delete p.monte[Y];else p.monte[Y]=+i.value;save();toast("Ferie maturate salvate");render()});
     $("ore").querySelectorAll("[data-ar]").forEach(i=>i.onchange=()=>{const p=person(+i.dataset.ar);p.arr=p.arr||{};if(i.value==="")delete p.arr[Y];else p.arr[Y]=+i.value;save();toast("Residuo anni precedenti salvato");render()});
-    $("onote").textContent="Residuo = ferie maturate nell'anno + residuo anni precedenti − ferie e permessi approvati. Maturate e residuo anni precedenti li inserisce il responsabile delle persone del proprio ente. Le persone non indicate in Impostazioni → Pagina Ore vedono solo le proprie ore.";
+    const oxP=all.filter(p=>edM||hrFlag()||edMp(p));$("oxl").hidden=!oxP.length;
+    $("oexp").onclick=()=>oreXlsExp(oxP,Y);$("oimp").onclick=()=>{$("oimpf").value="";$("oimpf").click()};
+    $("oimpf").onchange=()=>{const fl=$("oimpf").files[0];if(fl)oreXlsImp(fl,oxP,edM)};
+    $("onote").textContent="Residuo = ferie maturate nell'anno + residuo anni precedenti − ferie e permessi approvati. Con Esporta Excel scarichi tutte le persone (anno mostrato e successivo); modifichi maturate, residuo anni precedenti e ore da pianificare e ricarichi il file con Carica Excel. Maturate, residuo anni precedenti e ore da pianificare li inseriscono il responsabile (per le persone del proprio ente), chi ha la spunta HR e l'admin. Le persone non indicate in Impostazioni → Pagina Ore vedono solo le proprie ore.";
     }
   }
 
@@ -2497,6 +2500,52 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
 const ESCM={"&":"&amp;","<":"&lt;",">":"&gt;","\x22":"&quot;","\x27":"&#39;"};
 const esc=s=>String(s==null?"":s).replace(/[&<>\x22\x27]/g,c=>ESCM[c]);
 const MSMON=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+// --- Scheda Ore: esportazione Excel e ricaricamento dei valori modificati
+const OXK=[["fer","Ferie e permessi (h)"],["pend","In approvazione (h)"],["mal","Malattia (gg)"],["l104","104 (h)"],["ea","Ingr./usc. anticipati (h)"],["st","Straordinari (h)"],["sw","Smart working (gg)"],["ds","Donazioni (gg)"],["co","Corsi (gg)"],["tr","Trasferte (gg)"],["cm","Congedo matr. (gg)"]];
+const OXF=[["mo","Ferie maturate",p=>p.monte,(p,o)=>p.monte=o],["ar","Residuo anni prec.",p=>p.arr,(p,o)=>p.arr=o],["pf","Ore da pianificare",p=>p.pfh,(p,o)=>p.pfh=o]];
+async function oreXlsExp(all,Y){
+ try{await needXlsx()}catch(e){return toast("Generatore Excel non disponibile: controlla la connessione")}
+ try{await ensureYear(Y);await ensureYear(Y+1)}catch(e){}
+ const r2=v=>v==null||v===""?null:+(+v).toFixed(2);
+ const yc=y=>[`Ferie maturate ${y} (h)`,`Residuo anni prec. ${y} (h)`,`Residuo ${y} (h)`,`Ore da pianificare ${y} (h)`];
+ const head=["ID","Reparto","Persona",...OXK.map(k=>k[1]+" "+Y),...yc(Y),...yc(Y+1)];
+ const yv=(p,y)=>{const t=totals(p,y),mo=(p.monte||{})[y],ar=arrOf(p,y),res=mo==null||t.ag?null:mo+(ar||0)-t.fer;return[r2(mo),r2(ar),r2(res),r2(pfhOf(p,y))]};
+ const P=[...all].sort((a,b)=>repName(a.rep).localeCompare(repName(b.rep))||0);
+ const rows=[];for(const r of repsOf(all))for(const p of sortP(all.filter(p=>(S.reparti.some(x=>x.id===p.rep)?p.rep:-1)===r.id))){const t=totals(p,Y);rows.push([p.id,r.name,p.name,...OXK.map(k=>r2(t[k[0]])||0),...yv(p,Y),...yv(p,Y+1)])}
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([head,...rows]);
+ ws["!cols"]=[{wch:6},{wch:18},{wch:26},...head.slice(3).map(()=>({wch:12}))];ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{c:0,r:0},e:{c:head.length-1,r:rows.length}})};
+ XLSX.utils.book_append_sheet(wb,ws,"Ore");
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Come usare il file"],[""],["Si possono modificare solo le colonne: Ferie maturate, Residuo anni prec. e Ore da pianificare (anno "+Y+" e "+(Y+1)+")."],["Le altre colonne (ore usate, Residuo) sono calcolate dall'app e al ricaricamento vengono ignorate."],["Non cambiare la colonna ID né i titoli delle colonne: servono a riconoscere persone e valori."],["Una cella lasciata vuota non cambia il valore nell'app (non lo cancella). Per azzerare scrivi 0."],["Si possono togliere righe o colonne: conta solo quello che resta."],["Ricarica il file dalla scheda Ore con Carica Excel: vedi l'elenco delle modifiche prima di confermare."]]),"Istruzioni");
+ const blob=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+ if(await saveBlob(`Ore_${Y}-${Y+1}_${todayIso}.xlsx`,blob))toast("Excel esportato: "+rows.length+" persone")}
+async function oreXlsImp(file,all,edM){
+ try{await needXlsx()}catch(e){return toast("Lettore Excel non disponibile: controlla la connessione")}
+ let aoa;try{const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}),ws=wb.Sheets["Ore"]||wb.Sheets[wb.SheetNames[0]];aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true})}catch(e){return toast("File non leggibile: usa il file esportato dalla scheda Ore")}
+ const H=(aoa[0]||[]).map(x=>String(x??"").trim()),ci=H.indexOf("ID"),cn=H.indexOf("Persona"),cols=[];
+ H.forEach((h,i)=>{for(const F of OXF){const m=h.match(new RegExp("^"+F[1].replace(/[.]/g,"\\.")+" (\\d{4}) \\(h\\)$"));if(m)cols.push({i,F,y:+m[1]})}});
+ if(ci<0&&cn<0||!cols.length)return toast("Il file non ha le colonne attese (ID/Persona, Ferie maturate, Residuo anni prec., Ore da pianificare)",5000);
+ const nk=x=>String(x||"").trim().toUpperCase().replace(/\s+/g," "),byN={};all.forEach(p=>{const k=nk(p.name);byN[k]=byN[k]?-1:p});
+ const ch=[],nf=[],np=[],bad=[];
+ aoa.slice(1).forEach((row,ri)=>{if(!row||row.every(v=>v==null||v===""))return;
+  let p=ci>=0&&row[ci]!=null&&row[ci]!==""?all.find(q=>String(q.id)===String(row[ci]).trim()):null;
+  if(!p&&cn>=0){const b=byN[nk(row[cn])];if(b&&b!==-1)p=b}
+  if(!p)return nf.push((cn>=0&&row[cn])||("riga "+(ri+2)));
+  for(const c of cols){let v=row[c.i];if(v==null||String(v).trim()===""||String(v).trim()==="–")continue;
+   if(typeof v!=="number"){v=Number(String(v).replace(/\s/g,"").replace(",","."))}
+   if(!isFinite(v)||v<0){bad.push(p.name+" · "+c.F[1]+" "+c.y+": "+row[c.i]);continue}
+   v=+v.toFixed(2);const cur=(c.F[2](p)||{})[c.y];if(cur!=null&&+cur===v)continue;
+   const ok=edM||edMp(p)||hrFlag();if(!ok){np.push(p.name+" · "+c.F[1]+" "+c.y);continue}
+   ch.push({p,F:c.F,y:c.y,da:cur,a:v})}});
+ const li=(t,a,n)=>a.length?`<details${n?" open":""}><summary>${t} (${a.length})</summary><div style="max-height:30vh;overflow:auto;font-size:13px">${a.map(x=>esc(String(x))).join("<br>")}</div></details>`:"";
+ const nC=new Set(ch.map(c=>c.p.id)).size;
+ ovl(`<strong>Carica Excel — ${esc(file.name)}</strong><span>${ch.length?`${ch.length} valori da aggiornare per ${nC} ${nC===1?"persona":"persone"}.`:"Nessun valore diverso da quelli dell'app."} Le celle vuote non cambiano nulla.</span>
+  ${ch.length?`<div style="max-height:40vh;overflow:auto"><table class="ore"><tr><th class="name">Persona</th><th>Valore</th><th>Anno</th><th>Ora</th><th>Nuovo</th></tr>${ch.map(c=>`<tr><td class="name">${esc(c.p.name)}</td><td>${c.F[1]}</td><td>${c.y}</td><td>${c.da??"–"}</td><td><strong>${c.a}</strong></td></tr>`).join("")}</table></div>`:""}
+  ${li("Persone non trovate (ignorate)",nf,1)}${li("Valori che non puoi modificare (ignorati)",np)}${li("Valori non validi (ignorati)",bad,1)}
+  <div class="row" style="justify-content:flex-end"><button id="ovno">${ch.length?"Annulla":"Chiudi"}</button>${ch.length?`<button class="pri" id="ovok">Aggiorna ${ch.length} valori</button>`:""}</div>`);
+ $("ovno").onclick=ovlOff;
+ if(ch.length)$("ovok").onclick=()=>{for(const c of ch){const o=c.F[2](c.p)||{};o[c.y]=c.a;c.F[3](c.p,o)}
+  ovlOff();save();toast(`Aggiornati ${ch.length} valori per ${nC} ${nC===1?"persona":"persone"}`,4000);render()}}
+
 function ovl(h){$("msbox").innerHTML=h;$("msovl").hidden=false}
 function ovlOff(){$("msovl").hidden=true;$("msbox").innerHTML=""}
 function ask(title,text,ok){return new Promise(res=>{
