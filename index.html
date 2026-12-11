@@ -490,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.14.1",APP_REV_DATE="11/12/2026";
+const APP_REV="16.15.0",APP_REV_DATE="11/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1051,7 +1051,7 @@ const verOf=(vs,day)=>{const o=[...vs].sort((a,b)=>a.from<b.from?-1:1);return o.
 const oo=(v,p)=>(v.off&&v.off[p.id]!=null)?v.off[p.id]:p.off;
 // Reparti nascosti ai visualizzatori (sola lettura): restano visibili solo se il visualizzatore ne è pianificatore
 const vwOk=rid=>!ro||!(S.reparti.find(r=>r.id===rid)||{}).noVw||(planR()||[]).includes(rid);
-const myR=()=>planOnly()?planR():me?[...new Set([...segue(person(me)),...(planR()||[])])]:S.reparti.filter(r=>vwOk(r.id)).map(r=>r.id);
+const myR=()=>epOnly()?S.reparti.map(r=>r.id):planOnly()?planR():me?[...new Set([...segue(person(me)),...(planR()||[])])]:S.reparti.filter(r=>vwOk(r.id)).map(r=>r.id);
 const RP=()=>S.reparti.filter(r=>myR().includes(r.id));
 const versOf=p=>!p.rep?S.versions:(S.reparti.find(r=>r.id===p.rep)||{}).versions||S.versions;
 const DOWN=["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
@@ -1221,8 +1221,10 @@ function pfApNo(rep,Y){const c=pfOf(rep,Y);if(!c||!c.ap||c.ap.st!=="s")return;co
  toast("Piano rimandato al responsabile");render()}
 const pfSuMine=Y=>Object.keys(S.pf||{}).filter(k=>k.endsWith("_"+Y)).map(k=>[+k.split("_")[0],S.pf[k]]).filter(([r,c])=>c&&c.ap&&c.ap.st==="s"&&(!me?!ro:c.ap.to.includes(me)));
 const feFlag=()=>me?!!(person(me)||{}).fe:ro?!!(vwr()||{}).fe:false;
-const festOnly=()=>!canSet()&&feFlag();
-const canImp=()=>canSet()||feFlag();
+const epFlag=()=>me?!!(person(me)||{}).edp:false;
+const epOnly=()=>epFlag()&&!canSet();
+const festOnly=()=>!canSet()&&feFlag()&&!epFlag();
+const canImp=()=>canSet()||feFlag()||epFlag();
 let yrSel=null;
 // chi approva: il primo livello sopra, nei reparti in comune; se manca sale al successivo
 function approvers(q){const c=S.people.filter(x=>x.id!==q.id&&lvl(x)>lvl(q)&&segue(x).some(r=>segue(q).includes(r)));if(!c.length){if(isDG(q))return[];let r=(S.reparti.find(x=>x.id===q.rep)||{}).par,k=0;while(r&&k++<50){const R=orgResp(r).filter(x=>x.id!==q.id);if(R.length)return R;r=(S.reparti.find(x=>x.id===r)||{}).par}return (S.dg||[]).filter(id=>id!==q.id).map(person).filter(Boolean)}const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)}
@@ -2333,7 +2335,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
   }
 
   if(tab==="imp"||tab==="turni"){
-    document.querySelectorAll(".adm").forEach(e=>e.hidden=(!!me||!!ro)&&!(e.classList.contains("pfest")&&feFlag()));if(festOnly())document.querySelectorAll("#v-imp > details:not(#fdfest):not(#fdchiu)").forEach(e=>e.hidden=true);$("impnote").hidden=!(me||ro);$("impnote").textContent=(me||ro)?(festOnly()?"Puoi modificare solo i giorni festivi.":(planR()?"Pianificatore · ":"")+"Puoi modificare giro, turno default, regole e persone solo di: "+RP().map(r=>r.name).join(", ")+"."):"";
+    document.querySelectorAll(".adm").forEach(e=>e.hidden=(!!me||!!ro)&&!(e.classList.contains("pfest")&&feFlag()));if(festOnly())document.querySelectorAll("#v-imp > details:not(#fdfest):not(#fdchiu)").forEach(e=>e.hidden=true);if(epOnly())document.querySelectorAll("#v-imp > details:not(#fdpers)"+(feFlag()?":not(#fdfest):not(#fdchiu)":"")).forEach(e=>e.hidden=true);$("impnote").hidden=!(me||ro);$("impnote").textContent=(me||ro)?(epOnly()?"Puoi modificare le persone di tutti gli enti"+(feFlag()?" e i giorni festivi":"")+".":festOnly()?"Puoi modificare solo i giorni festivi.":(planR()?"Pianificatore · ":"")+"Puoi modificare giro, turno default, regole e persone solo di: "+RP().map(r=>r.name).join(", ")+"."):"";
     if(tab==="turni"&&$("acgen").open)genRender();
     if(!RP().some(r=>r.id===giroRep))giroRep=(RP()[0]||{}).id;
     const GR=S.reparti.find(r=>r.id===giroRep);
@@ -2412,7 +2414,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     const pq=(window._pq||"").toLowerCase(),pr=window._pr||0;
     $("pfrep").innerHTML=`<option value="0">Tutti gli enti</option>${RP().map(r=>`<option value="${r.id}">${r.name}</option>`).join("")}${me?"":'<option value="-1">Senza reparto</option>'}`;$("pfrep").value=String(pr);
     $("pfind").value=window._pq||"";
-    const lf=window._pl||0;const PL=S.people.filter(p=>(!lf||lvl(p)===lf)&&(planOnly()?p.id!==me&&planR().includes(p.rep):!me||(p.id!==me&&lvl(p)<lvl(person(me))&&myR().includes(p.rep)))&&(!pq||p.name.toLowerCase().includes(pq))&&(!pr||(pr===-1?!p.rep:segue(p).includes(pr)))).sort((a,b)=>(a.rep||0)-(b.rep||0)||S.people.indexOf(a)-S.people.indexOf(b));
+    const lf=window._pl||0;const PL=S.people.filter(p=>(!lf||lvl(p)===lf)&&(epFlag()?p.id!==me:planOnly()?p.id!==me&&planR().includes(p.rep):!me||(p.id!==me&&lvl(p)<lvl(person(me))&&myR().includes(p.rep)))&&(!pq||p.name.toLowerCase().includes(pq))&&(!pr||(pr===-1?!p.rep:segue(p).includes(pr)))).sort((a,b)=>(a.rep||0)-(b.rep||0)||S.people.indexOf(a)-S.people.indexOf(b));
     const ini=n=>n.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase();
     $("ppl").innerHTML=`<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px"><strong>Nuova persona</strong><div class="pf" style="margin-top:6px"><label class="wide">Nome e cognome<input id="padd" placeholder="Nome e cognome"></label>
      <label>Reparto<select id="pnr">${opt(String(window._pnr||(me?giroRep:(repF||(S.reparti[0]||{}).id))),Object.fromEntries(RP().map(r=>[r.id,r.name])))}</select></label><label>Ingresso dal<input type="date" id="pnd" value="${window._pnd||todayIso}"></label>
@@ -2427,9 +2429,9 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
         
       </div>
       ${inGrid(p)?`<label class="chk wide"><input type="checkbox" id="psw${p.id}" data-sw="${p.id}"${p.sw?" checked":""}> Può chiedere smart working</label>`:""}
-      ${inGrid(p)&&!ro&&(!me||hrFlag()||isAppr(p.id)||pfResp(p.rep).some(r=>r.id===me))?`<label class="chk wide"><input type="checkbox" data-ppt="${p.id}"${p.pt?" checked":""}> <span><strong>Part time</strong> · una giornata di assenza o ferie conta 4 ore (anche nel piano ferie)</span></label>`:""}
+      ${inGrid(p)&&!ro&&(!me||hrFlag()||epFlag()||isAppr(p.id)||pfResp(p.rep).some(r=>r.id===me))?`<label class="chk wide"><input type="checkbox" data-ppt="${p.id}"${p.pt?" checked":""}> <span><strong>Part time</strong> · una giornata di assenza o ferie conta 4 ore (anche nel piano ferie)</span></label>`:""}
       ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-pvw="${p.id}"${pVw(p)?" checked":""}> <span><strong>Diritti da visualizzatore</strong> · vede tutti gli enti, i veri motivi delle assenze e le ore di tutti</span></label>`}
-      ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-fe="${p.id}"${p.fe?" checked":""}> <span><strong>Modifica giorni festivi</strong> · può aggiungere e togliere i festivi (valgono per tutti)</span></label><label class="chk wide"><input type="checkbox" data-phr="${p.id}"${p.hr?" checked":""}> <span><strong>HR</strong> · vede lo stato dei piani ferie di tutti gli enti e ne imposta i parametri</span></label><label class="chk wide"><input type="checkbox" data-pcom="${p.id}"${p.com?" checked":""}> <span><strong>Comunicazioni</strong> · può inserire comunicazioni nella scheda Avvisi e vederne lo stato di lettura</span></label><label class="chk wide"><input type="checkbox" data-pctl="${p.id}"${p.ctl?" checked":""}> <span><strong>Check</strong> · può ricevere la notifica "piano ferie non rispettato" (i destinatari si scelgono in HR → Parametri)</span></label>`}
+      ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-pedp="${p.id}"${p.edp?" checked":""}> <span><strong>Modifica tutte le persone</strong> · in Impostazioni vede e modifica le persone di tutti gli enti</span></label><label class="chk wide"><input type="checkbox" data-fe="${p.id}"${p.fe?" checked":""}> <span><strong>Modifica giorni festivi</strong> · può aggiungere e togliere i festivi (valgono per tutti)</span></label><label class="chk wide"><input type="checkbox" data-phr="${p.id}"${p.hr?" checked":""}> <span><strong>HR</strong> · vede lo stato dei piani ferie di tutti gli enti e ne imposta i parametri</span></label><label class="chk wide"><input type="checkbox" data-pcom="${p.id}"${p.com?" checked":""}> <span><strong>Comunicazioni</strong> · può inserire comunicazioni nella scheda Avvisi e vederne lo stato di lettura</span></label><label class="chk wide"><input type="checkbox" data-pctl="${p.id}"${p.ctl?" checked":""}> <span><strong>Check</strong> · può ricevere la notifica "piano ferie non rispettato" (i destinatari si scelgono in HR → Parametri)</span></label>`}
       ${planOnly()?"":`<label class="chk wide pianf"><input type="checkbox" id="ppi${p.id}" data-pian="${p.id}"${p.pian?" checked":""}> <span><strong>Pianificatore</strong> · vede Turni (Regole, Giro turni, Genera turni) e Impostazioni solo degli enti scelti</span></label>${p.pian?`<div class="chips"><span class="cl">Pianifica</span>${S.reparti.map(r=>`<label class="chip"><input type="checkbox" id="ppr${p.id}_${r.id}" data-ppr="${p.id}" value="${r.id}"${(pianOf(p)||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>`:""}`}
       ${lvl(p)>1||(p.reps||[]).length?`<div class="chips"><span class="cl">Responsabile anche di</span>${RP().filter(r=>r.id!==p.rep).map(r=>`<label class="chip"><input type="checkbox" id="ps${p.id}_${r.id}" data-seg="${p.id}" value="${r.id}"${(p.reps||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")||'<span class="muted">—</span>'}</div>`:""}
       <div class="chips"><span class="cl">Può vedere</span>${RP().map(r=>`<label class="chip"><input type="checkbox" id="pv${p.id}_${r.id}" data-see="${p.id}" value="${r.id}"${seeOf(p).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>
@@ -2462,6 +2464,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
  $("ppl").querySelectorAll("[data-pctl]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.pctl);if(c.checked)p.ctl=true;else{delete p.ctl;S.pfTo=(S.pfTo||[]).filter(k=>k!=="p"+p.id)}save();toast(c.checked?p.name+" ha la spunta Check":"Spunta Check tolta")});
  $("ppl").querySelectorAll("[data-phr]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.phr);if(c.checked)p.hr=true;else delete p.hr;save();toast(c.checked?p.name+" è HR":"Spunta HR tolta")});
  $("ppl").querySelectorAll("[data-ppt]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.ppt);if(c.checked)p.pt=true;else delete p.pt;save();toast(p.name+(c.checked?": part time (4 h a giornata)":": tempo pieno (8 h a giornata)"));render()});
+ $("ppl").querySelectorAll("[data-pedp]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.pedp);if(c.checked)p.edp=true;else delete p.edp;save();toast(c.checked?p.name+" può modificare tutte le persone":"Abilitazione tolta a "+p.name)});
  $("ppl").querySelectorAll("[data-fe]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.fe);if(c.checked)p.fe=true;else delete p.fe;save();toast(c.checked?p.name+" può modificare i festivi":"Permesso festivi tolto")});
  $("ppl").querySelectorAll("[data-pian]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.pian);p.pian=c.checked;if(c.checked&&!(p.pianR||[]).length)p.pianR=p.rep?[p.rep]:[(S.reparti[0]||{}).id];save();fillWho();toast(c.checked?p.name+" ora è pianificatore":"Funzione pianificatore tolta a "+p.name);render()});
     $("ppl").querySelectorAll("[data-ppr]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.ppr),v=+c.value;let a=(pianOf(p)||[]).filter(x=>x!==v);if(c.checked)a.push(v);if(!a.length){c.checked=true;return toast("Lascia almeno un ente")}p.pianR=a;save();toast("Enti pianificati aggiornati")});
