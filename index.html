@@ -319,7 +319,7 @@ td.name.har{box-shadow:inset 4px 0 0 var(--ac),6px 0 8px -6px rgb(0 0 0/.15)!imp
 #pfegrid td.pfk{cursor:pointer}#pfegrid td.pfk:hover{filter:brightness(.93) saturate(1.2)}
 .legend span.pfl::before{background:transparent!important;box-shadow:inset 0 0 0 2px var(--fe)}
 .pfst{display:inline-block;font-size:11px;padding:1px 8px;border-radius:9px;font-weight:600}
-.pfs-b{background:#eef0f3;color:#6b7686}.pfs-i{background:#fff4d6;color:#8a6400}.pfs-a{background:#dcf3e6;color:#16774a}
+.pfs-b{background:#eef0f3;color:#6b7686}.pfs-i{background:#fff4d6;color:#8a6400}.pfs-a{background:#dcf3e6;color:#16774a}.pfs-v{background:#e3edff;color:#2554b0}.pfnota{background:#fff1f0;border-left:3px solid #c93b3b;padding:6px 8px;margin:6px 0;font-size:13px}
 .pfr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .pfkp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.pfkp div{font-size:11px;color:var(--muted)}.pfkp b{display:block;font-size:16px;color:var(--ink)}
 .pfsent{text-align:center;padding:40px 16px}
@@ -413,7 +413,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
     <div class="ychips" id="pfer"></div><div class="scroll"><table id="pfegrid"></table></div>
     <div class="legend"><span style="--c:var(--fe)">Ferie approvate</span><span class="pfl">Ferie del piano</span><span style="--c:var(--pend)">In attesa</span><span style="--c:var(--we)">Riposo</span></div>
   </div>
-  <div class="col"><div class="card" id="pfem"><h2>Il mio piano ferie</h2><div id="pfemb"></div></div><div class="card" id="pfea"><h2 id="pfeat">Piani da approvare</h2><div id="pfeab"></div></div></div>
+  <div class="col"><div class="card" id="pfem"><h2>Il mio piano ferie</h2><div id="pfemb"></div></div><div class="card" id="pfea"><h2 id="pfeat">Piani da approvare</h2><div id="pfeab"></div></div><div class="card" id="pfeen" hidden><h2>Piano dell'ente</h2><div id="pfeenb"></div></div><div class="card" id="pfesu" hidden><h2>Piani degli enti da approvare</h2><div id="pfesub"></div></div></div>
 </section>
 <section id="v-pfsent" class="main" hidden><div class="card pfsent" style="grid-column:1/-1"><div style="font-size:40px">📨</div><h2 id="pfst2" style="margin:8px 0"></h2><p class="muted" id="pfsp" style="margin:0"></p></div></section>
 
@@ -490,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.12.0",APP_REV_DATE="11/12/2026";
+const APP_REV="16.13.0",APP_REV_DATE="11/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1151,7 +1151,8 @@ const hrSet=(Y,o)=>{S.hrpY=S.hrpY||{};S.hrpY[Y]=Object.assign(hrP(Y),o);pfWatch(
 const pfK=(rep,Y)=>rep+"_"+Y;
 const pfOf=(rep,Y)=>(S.pf||{})[pfK(rep,Y)]||null;
 const pfPeople=rep=>S.people.filter(p=>inGrid(p)&&p.rep===rep);
-const pfOre=(p,Y)=>{const t=totals(p,Y);return +((t.fer||0)+(t.pend||0)).toFixed(2)};
+const pfPlD=(p,Y)=>{const pp=(p.pfp||{})[Y];if(!pp||(pp.st!=="i"&&pp.st!=="v"))return[];return(pp.d||[]).filter(k=>!reqOf(p.id,k)&&!isWe(k)&&!S.fest.includes(k)&&shift(p,k)!=="R")};
+const pfOre=(p,Y)=>{const t=totals(p,Y);return +((t.fer||0)+(t.pend||0)+pfPlD(p,Y).length*8).toFixed(2)};
 const arrOf=(p,Y)=>(p.arr||{})[Y];
 const pfhOf=(p,Y)=>(p.pfh||{})[Y];
 // Ore da pianificare: {need, desc} oppure {miss:"…non inserite"}
@@ -1159,7 +1160,7 @@ function pfNeed(p,Y,P){P=P||hrP(Y);
  if(P.mode==="fix"){const v=pfhOf(p,Y);return v==null?{miss:"ore da pianificare "+Y+" non inserite"}:{need:+v,desc:"valore imposto"}}
  const mo=(p.monte||{})[Y],ar=arrOf(p,Y)||0;if(mo==null)return{miss:"ferie maturate "+Y+" non inserite"};
  return{need:mo*P.pctMat/100+ar*P.pctArr/100,desc:`${P.pctMat}% di ${h1(mo)} h maturate${ar?` + ${P.pctArr}% di ${h1(ar)} h arretrate`:""}`}}
-const pfFull=(p,d)=>{const r=reqOf(p.id,d);return shift(p,d)==="F"||(r&&r.tipo==="F"&&r.h===8&&r.st!=="no")};
+const pfFull=(p,d)=>{const r=reqOf(p.id,d);return shift(p,d)==="F"||(r&&r.tipo==="F"&&r.h===8&&r.st!=="no")||pfPlD(p,+d.slice(0,4)).includes(d)};
 const pfResp=rep=>{const c=S.people.filter(x=>lvl(x)>=2&&segue(x).includes(rep));if(!c.length)return[];const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)};
 const pfCanConf=rep=>!ro&&(!me||(lvl(person(me))>=2&&segue(person(me)).includes(rep)));
 const pfLate=(rep,Y)=>{const P=hrP(Y);return !pfOf(rep,Y)&&!!P.scad&&todayIso>Y+"-"+P.scad};
@@ -1192,8 +1193,32 @@ function pfVerify(rep,Y){const P=hrP(Y),rn=(S.reparti.find(r=>r.id===rep)||{}).n
   ${rows.length?`<div class="scroll"><table class="ore"><tr><th class="name">Persona</th><th style="text-align:left">Anomalia</th></tr>${rows.join("")}</table></div><p class="muted">${rows.length} ${rows.length===1?"persona":"persone"} da sistemare prima della conferma.</p>`
    :`<p class="hrgood">✓ Nessuna anomalia: il piano rispetta i parametri e si può confermare.</p>`}`;
  s.hidden=false;$("pvx").onclick=closeSheet}
-function pfConfirm(rep,Y){const an=pfCheck(rep,Y);if(an.length){const L=[...new Set(an.map(x=>x.split(":")[0]))];toast("Piano non confermabile. Non rispettano i parametri HR: "+L.join(", "),8000);return}
- S.pf=S.pf||{};S.pf[pfK(rep,Y)]={at:todayIso,by:me&&person(me)?person(me).name:"admin",tot:Object.fromEntries(pfPeople(rep).map(p=>[p.id,pfOre(p,Y)]))};save();toast("Piano ferie "+Y+" confermato");render()}
+function pfConfirm(rep,Y){if(S.pfeOn){const nv=pfPeople(rep).filter(p=>!["v","a"].includes(pfeOf(p,Y).st));if(nv.length)return toast("Prima approva i piani di tutte le persone dell'ente: "+nv.map(p=>p.name).join(", "),8000)}
+ const an=pfCheck(rep,Y);if(an.length){const L=[...new Set(an.map(x=>x.split(":")[0]))];toast("Piano non confermabile. Non rispettano i parametri HR: "+L.join(", "),8000);return}
+ const snd=me&&person(me)?person(me):pfResp(rep)[0],to=snd?(isDG(snd)?[]:approvers(snd)):[],by=me&&person(me)?person(me).name:"admin",rn=(S.reparti.find(r=>r.id===rep)||{}).name||"";
+ S.pf=S.pf||{};S.pf[pfK(rep,Y)]={at:todayIso,by,tot:Object.fromEntries(pfPeople(rep).map(p=>[p.id,pfOre(p,Y)])),ap:{st:"s",to:to.map(x=>x.id),st0:[]}};if(S.pfNo)delete S.pfNo[pfK(rep,Y)];
+ if(!to.length){pfOff(rep,Y,by);save();toast("Piano ferie "+Y+" ufficiale");render();return}
+ save();try{coda({to:to.map(x=>x.id),tit:"Piano ferie ente da approvare",txt:rn+" · "+Y+" · inviato da "+by,k:"pfe",by})}catch(e){}
+ toast("Piano ferie "+Y+" inviato a "+to.map(x=>x.name).join(", "));render()}
+// piano ufficiale: i giorni approvati dal responsabile diventano ferie approvate in Persone
+function pfOff(rep,Y,by){const c=pfOf(rep,Y);
+ for(const q of pfPeople(rep)){const pp=pfeOf(q,Y);if(pp.st!=="v")continue;const d=(pp.d||[]).filter(k=>!reqOf(q.id,k)&&!isWe(k)&&shift(q,k)!=="R"),g=runs(q,d);
+  g.forEach((gg,i)=>S.reqs.push({id:Date.now()+q.id*100+i,pid:q.id,days:gg,h:8,tipo:"F",st:"ok",appr:todayIso,apprBy:by}));
+  pfeSet(q,Y,{d:[],st:"a",inv:pp.inv,ok:todayIso,okBy:by});logIt(q.id,"piano ferie "+Y+" ufficiale: "+d.length*8+" h di ferie")}
+ if(c)c.ap=Object.assign({},c.ap||{},{st:"ok",to:[],fin:todayIso,finBy:by});
+ try{coda({to:pfPeople(rep).map(q=>q.id),tit:"Piano ferie approvato",txt:"Piano ferie "+Y+" ufficiale: le ferie sono in Persone",k:"pfe",by})}catch(e){}}
+function pfApUp(rep,Y){const c=pfOf(rep,Y);if(!c||!c.ap||c.ap.st!=="s")return;const cur=me?person(me):person(c.ap.to[0]),by=me&&person(me)?person(me).name:"Amministratore",rn=(S.reparti.find(r=>r.id===rep)||{}).name||"";
+ const nx=!cur||isDG(cur)?[]:approvers(cur);c.ap.st0=(c.ap.st0||[]).concat([{by,at:todayIso}]);
+ if(!nx.length){if(!confirm(`Approvare in via definitiva il piano ferie ${Y} di ${rn}?\nLe ferie passano in Persone come approvate.`))return;pfOff(rep,Y,by);save();toast("Piano di "+rn+" ufficiale");render();return}
+ if(!confirm(`Approvare il piano ferie ${Y} di ${rn}?\nPassa a ${nx.map(x=>x.name).join(", ")}.`))return;
+ c.ap.to=nx.map(x=>x.id);save();try{coda({to:c.ap.to,tit:"Piano ferie ente da approvare",txt:rn+" · "+Y+" · approvato da "+by,k:"pfe",by})}catch(e){}
+ toast("Approvato: passa a "+nx.map(x=>x.name).join(", "));render()}
+function pfApNo(rep,Y){const c=pfOf(rep,Y);if(!c||!c.ap||c.ap.st!=="s")return;const rn=(S.reparti.find(r=>r.id===rep)||{}).name||"",by=me&&person(me)?person(me).name:"Amministratore";
+ const n=prompt("Rimandare il piano ferie "+Y+" di "+rn+" al responsabile.\nNota (obbligatoria):","");if(n==null)return;if(!n.trim())return toast("Scrivi una nota");
+ S.pfNo=S.pfNo||{};S.pfNo[pfK(rep,Y)]={nota:n.trim(),by,at:todayIso};delete S.pf[pfK(rep,Y)];save();
+ try{coda({to:pfResp(rep).map(x=>x.id),tit:"Piano ferie rimandato",txt:rn+" · "+Y+" · "+by+": "+n.trim(),k:"pfe",by})}catch(e){}
+ toast("Piano rimandato al responsabile");render()}
+const pfSuMine=Y=>Object.keys(S.pf||{}).filter(k=>k.endsWith("_"+Y)).map(k=>[+k.split("_")[0],S.pf[k]]).filter(([r,c])=>c&&c.ap&&c.ap.st==="s"&&(!me?!ro:c.ap.to.includes(me)));
 const feFlag=()=>me?!!(person(me)||{}).fe:ro?!!(vwr()||{}).fe:false;
 const festOnly=()=>!canSet()&&feFlag();
 const canImp=()=>canSet()||feFlag();
@@ -1869,19 +1894,20 @@ const pfeY0=()=>{const t=new Date();return t.getFullYear()+(t.getMonth()>=9?1:0)
 const pfeOf=(p,Y)=>Object.assign({d:[],st:"b"},(p&&p.pfp||{})[Y]||{});
 const pfeSet=(p,Y,o)=>{p.pfp=Object.assign({},p.pfp||{});p.pfp[Y]=o};
 const pfeE=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const pfeMgr=()=>!me?S.people.filter(inGrid):S.people.filter(q=>q.id!==me&&inGrid(q)&&isAppr(q.id));
+const pfeIsR=q=>pfResp(q.rep).some(r=>r.id===me);
+const pfeMgr=()=>!me?S.people.filter(inGrid):S.people.filter(q=>inGrid(q)&&(pfeIsR(q)||(q.id!==me&&!pfResp(q.rep).length&&isAppr(q.id))));
 const pfeTab=()=>!!S.pfeOn&&!!LOGGED&&!ro&&(!me||(!!person(me)&&(inGrid(person(me))||pfeMgr().length>0)));
 const pfeSee=()=>{if(!me)return S.people.filter(inGrid);const x=person(me),M=new Set(pfeMgr().map(q=>q.id));return S.people.filter(q=>inGrid(q)&&(q.id===me||q.rep===x.rep||M.has(q.id)))};
 const pfeSpet=(p,Y)=>((p.monte||{})[Y]||0)+((p.arr||{})[Y]||0);
 const pfeOkDay=(p,d)=>!isWe(d)&&shift(p,d)!=="R"&&!reqOf(p.id,d)&&!absent(p,d)&&d>=todayIso;
-function pfeBadge(){const b=$("bdgpfe");if(!b)return;const Y=pfeY||pfeY0(),n=pfeTab()?pfeMgr().filter(q=>pfeOf(q,Y).st==="i").length:0;b.hidden=!n;b.textContent=n||""}
+function pfeBadge(){const b=$("bdgpfe");if(!b)return;const Y=pfeY||pfeY0(),n=pfeTab()?pfeMgr().filter(q=>pfeOf(q,Y).st==="i").length+pfSuMine(Y).length:0;b.hidden=!n;b.textContent=n||""}
 function pfeRender(){if(pfeY==null)pfeY=pfeY0();const Y=pfeY,x=me?person(me):null;
  if((isArc(Y)||isOut(Y))&&!PFEL.has(Y)){PFEL.add(Y);Promise.resolve(ensureYear(Y)).then(()=>{if(tab==="pfe")render()}).catch(()=>{})}
  const mine=x&&inGrid(x)?pfeOf(x,Y):null,mgr=pfeMgr();
  // persona che ha già inviato (o ha il piano approvato) e non gestisce altri: solo la scritta
  if(mine&&mine.st!=="b"&&!mgr.length){$("v-pfsent").hidden=false;
-  $("pfst2").textContent=mine.st==="i"?"Piano ferie "+Y+" inviato":"Piano ferie "+Y+" approvato";
-  $("pfsp").innerHTML=(mine.st==="i"?"Il piano è in attesa di approvazione del responsabile. Ricompare qui solo se il responsabile lo riapre.":"Le ferie approvate sono già in Persone: eventuali modifiche si fanno da Persone, come le normali richieste.")+`<br><br><button id="pfyp2">‹ ${Y-1}</button> <button id="pfyn2">${Y+1} ›</button>`;
+  $("pfst2").textContent=mine.st==="i"?"Piano ferie "+Y+" inviato":mine.st==="v"?"Piano ferie "+Y+" approvato dal responsabile":"Piano ferie "+Y+" approvato";
+  $("pfsp").innerHTML=(mine.st==="i"?"Il piano è in attesa di approvazione del responsabile. Ricompare qui solo se il responsabile lo riapre.":mine.st==="v"?"Il responsabile ha approvato il piano: ora è in approvazione ai livelli superiori. Le ferie compaiono in Persone quando il piano diventa ufficiale.":"Le ferie approvate sono già in Persone: eventuali modifiche si fanno da Persone, come le normali richieste.")+`<br><br><button id="pfyp2">‹ ${Y-1}</button> <button id="pfyn2">${Y+1} ›</button>`;
   $("pfyp2").onclick=()=>{pfeY--;render()};$("pfyn2").onclick=()=>{pfeY++;render()};return}
  $("v-pfe").hidden=false;$("pfyl").textContent=Y;$("pfyp").onclick=()=>{pfeY--;render()};$("pfyn").onclick=()=>{pfeY++;render()};
  const edit=mine&&mine.st==="b";
@@ -1913,32 +1939,51 @@ function pfeRender(){if(pfeY==null)pfeY=pfeY0();const Y=pfeY,x=me?person(me):nul
  $("pfem").hidden=!mine;
  if(mine){const t=totals(x,Y),sp=pfeSpet(x,Y),pl=mine.st==="a"?0:(mine.d||[]).length*8,res=sp-t.fer-t.pend-pl;
   $("pfemb").innerHTML=(mine.st==="b"?'<p class="muted" style="font-size:12px;margin:-4px 0 6px">Tocca i giorni sulla tua riga: ogni giorno scala 8 ore.</p>':"")
-   +`<div>Stato: <span class="pfst pfs-${mine.st}">${{b:"Da inviare",i:"Inviato",a:"Approvato"}[mine.st]}</span></div>`
-   +`<div class="pfkp"><div>Spettanti<b>${h1(sp)} h</b></div><div>Approvate<b>${h1(t.fer)} h</b></div><div>Nel piano<b>${h1(pl)} h</b></div><div>Residue<b style="${res<0?"color:#c93b3b":""}">${h1(res)} h</b></div></div>`
+   +`<div>Stato: <span class="pfst pfs-${mine.st}">${{b:"Da inviare",i:"Inviato",v:"Nel piano dell'ente",a:"Ufficiale"}[mine.st]}</span></div>`
+   +(()=>{const N=pfNeed(x,Y),fat=pfOre(x,Y)+(mine.st==="b"?(mine.d||[]).filter(k=>!reqOf(x.id,k)&&!isWe(k)&&!S.fest.includes(k)&&shift(x,k)!=="R").length*8:0);if(N.miss)return `<div class="pfnota">Ore da prevedere ${Y}: ${pfeE(N.miss)} (avvisa il responsabile)</div>`;const rm=+(N.need-fat).toFixed(2);return `<div class="pfkp"><div>Da prevedere ${Y}<b>${h1(N.need)} h</b></div><div>Inserite<b>${h1(fat)} h</b></div><div>Da inserire<b style="${rm>0?"color:#c93b3b":"color:#16774a"}">${h1(Math.max(0,rm))} h</b></div></div>`})()+`<div class="pfkp"><div>Spettanti<b>${h1(sp)} h</b></div><div>Approvate<b>${h1(t.fer)} h</b></div><div>Nel piano<b>${h1(pl)} h</b></div><div>Residue<b style="${res<0?"color:#c93b3b":""}">${h1(res)} h</b></div></div>`
    +(t.pend?`<p class="muted" style="font-size:12px;margin:0 0 6px">${h1(t.pend)} h in richieste in attesa</p>`:"")
-   +(mine.st==="b"?`<button class="pri" id="pfsend"${(mine.d||[]).length?"":" disabled"}>Invia al responsabile</button>`:mine.st==="i"?'<p class="muted" style="margin:0">Piano inviato: in attesa del responsabile.</p>':'<p class="muted" style="margin:0">Piano approvato: le modifiche si fanno da Persone.</p>');
+   +(mine.st==="b"?`<button class="pri" id="pfsend"${(mine.d||[]).length?"":" disabled"}>${pfeIsR(x)?"Approva e metti nel piano dell'ente":"Invia al responsabile"}</button>`:mine.st==="i"?'<p class="muted" style="margin:0">Piano inviato: in attesa del responsabile.</p>':mine.st==="v"?'<p class="muted" style="margin:0">Nel piano dell\'ente: diventa ufficiale con l\'approvazione dei livelli superiori.</p>':'<p class="muted" style="margin:0">Piano approvato: le modifiche si fanno da Persone.</p>');
   if($("pfsend"))$("pfsend").onclick=()=>{const d=(mine.d||[]).filter(k=>pfeOkDay(x,k));if(!d.length)return toast("Segna almeno un giorno");
+   if(pfeIsR(x)){pfeSet(x,Y,{d,st:"v",inv:todayIso,ok:todayIso,okBy:x.name});logIt(x.id,"piano ferie "+Y+" nel piano dell'ente ("+d.length*8+" h)");save();toast("Il tuo piano è nel piano dell'ente");render();return}
    const ap=approvers(x);if(!ap.length)return toast("Non hai un responsabile che approva: avvisa l'amministratore");
    pfeSet(x,Y,{d,st:"i",inv:todayIso});logIt(x.id,"piano ferie "+Y+" inviato ("+d.length*8+" h)");save();
    try{coda({to:ap.map(q=>q.id),tit:"Piano ferie da approvare",txt:x.name+" · "+Y+" · "+d.length*8+" h",k:"pfe",by:x.name})}catch(e){}
    toast("Piano inviato al responsabile");render()}}
  // piani da approvare / dell'ente
  $("pfea").hidden=!mgr.length;$("pfeat").textContent="Piani da approvare";
- if(mgr.length){const L=sortP(mgr.filter(q=>on(q.rep))),SL={b:"Da inviare",i:"Inviato",a:"Approvato"};
-  $("pfeab").innerHTML=L.length?L.map(q=>{const pp=pfeOf(q,Y),n=(pp.d||[]).length;return `<div class="pfr"><div><b>${pfeE(q.name)}</b> <span class="muted">· ${pfeE(repName(q.rep))}</span><br><span class="pfst pfs-${pp.st}">${SL[pp.st]}</span> <span class="muted" style="font-size:12px">${pp.st==="a"?"approvato il "+fmt(pp.ok)+(pp.okBy?" da "+pfeE(pp.okBy):""):h1(n*8)+" h nel piano"}</span></div>${pp.st==="i"?`<div class="row" style="gap:6px"><button class="pri" data-pa="ok" data-p="${q.id}">Approva</button><button data-pa="open" data-p="${q.id}">Riapri piano</button></div>`:""}</div>`}).join(""):'<p class="muted">Nessuna persona negli enti selezionati.</p>';
-  $("pfeab").querySelectorAll("[data-pa]").forEach(b=>b.onclick=()=>{const q=person(+b.dataset.p),pp=pfeOf(q,Y);if(pp.st!=="i"||!isAppr(q.id))return;const by=me&&person(me)?person(me).name:"Amministratore";
-   if(b.dataset.pa==="ok"){const d=(pp.d||[]).filter(k=>!reqOf(q.id,k)&&!isWe(k)&&shift(q,k)!=="R"),g=runs(q,d);
-    if(!confirm(`Approvare il piano ferie ${Y} di ${q.name}?\n${d.length*8} h di ferie passano in Persone come approvate.`))return;
-    g.forEach((gg,i)=>S.reqs.push({id:Date.now()+i,pid:q.id,days:gg,h:8,tipo:"F",st:"ok",appr:todayIso,apprBy:by}));
-    pfeSet(q,Y,{d:[],st:"a",inv:pp.inv,ok:todayIso,okBy:by});logIt(q.id,"piano ferie "+Y+" approvato: "+d.length*8+" h di ferie");save();
-    try{coda({to:[q.id],tit:"Piano ferie approvato",txt:"Piano ferie "+Y+": "+d.length*8+" h approvate da "+by,k:"pfe",by})}catch(e){}
-    toast(`Approvato: ${d.length*8} h di ${q.name} in Persone`)}
+ if(mgr.length){const L=sortP(mgr.filter(q=>on(q.rep))),SL={b:"Da inviare",i:"Inviato",v:"Approvato dal responsabile",a:"Ufficiale"};
+  $("pfeab").innerHTML=L.length?L.map(q=>{const pp=pfeOf(q,Y),n=(pp.d||[]).length;return `<div class="pfr"><div><b>${pfeE(q.name)}</b> <span class="muted">· ${pfeE(repName(q.rep))}</span><br><span class="pfst pfs-${pp.st}">${SL[pp.st]}</span> <span class="muted" style="font-size:12px">${pp.st==="a"?"ufficiale dal "+fmt(pp.ok):h1(n*8)+" h nel piano"}</span></div>${pp.st==="i"?`<div class="row" style="gap:6px"><button class="pri" data-pa="ok" data-p="${q.id}">Approva</button><button data-pa="open" data-p="${q.id}">Riapri piano</button></div>`:pp.st==="v"&&!pfOf(q.rep,Y)?`<div class="row" style="gap:6px"><button data-pa="open" data-p="${q.id}">Riapri piano</button></div>`:""}</div>`}).join(""):'<p class="muted">Nessuna persona negli enti selezionati.</p>';
+  $("pfeab").querySelectorAll("[data-pa]").forEach(b=>b.onclick=()=>{const q=person(+b.dataset.p),pp=pfeOf(q,Y);if(!(pp.st==="i"||(pp.st==="v"&&b.dataset.pa==="open"&&!pfOf(q.rep,Y)))||!pfeMgr().some(z=>z.id===q.id))return;const by=me&&person(me)?person(me).name:"Amministratore";
+   if(b.dataset.pa==="ok"){const d=(pp.d||[]).filter(k=>!reqOf(q.id,k)&&!isWe(k)&&shift(q,k)!=="R");
+    if(!confirm(`Approvare il piano ferie ${Y} di ${q.name}?\n${d.length*8} h entrano nel piano dell'ente; diventano ferie in Persone quando il piano è ufficiale.`))return;
+    pfeSet(q,Y,Object.assign({},pp,{st:"v",ok:todayIso,okBy:by}));logIt(q.id,"piano ferie "+Y+" approvato dal responsabile: "+d.length*8+" h");save();
+    try{coda({to:[q.id],tit:"Piano ferie approvato dal responsabile",txt:"Piano ferie "+Y+": "+d.length*8+" h, ora in approvazione ai livelli superiori",k:"pfe",by})}catch(e){}
+    toast(`Approvato: ${q.name} nel piano dell'ente`)}
    else{if(!confirm(`Riaprire il piano ferie ${Y} di ${q.name}? Torna modificabile solo dalla persona.`))return;
     pfeSet(q,Y,Object.assign({},pp,{st:"b"}));logIt(q.id,"piano ferie "+Y+" riaperto da "+by);save();
     try{coda({to:[q.id],tit:"Piano ferie riaperto",txt:"Il piano ferie "+Y+" è stato riaperto da "+by+": puoi modificarlo e reinviarlo",k:"pfe",by})}catch(e){}
     toast("Piano di "+q.name+" riaperto")}
    render()})}
+ pfeEnte(Y,R0.filter(r=>on(r.id)))
 }
+function pfeEnte(Y,R0){const ER=R0.filter(r=>!me||pfResp(r.id).some(z=>z.id===me));$("pfeen").hidden=!ER.length;
+ const nm=ids=>(ids||[]).map(person).filter(Boolean).map(z=>pfeE(z.name)).join(", ");
+ $("pfeenb").innerHTML=ER.map(r=>{const L=pfPeople(r.id),c=pfOf(r.id,Y),no=(S.pfNo||{})[pfK(r.id,Y)],nv=L.filter(p=>!["v","a"].includes(pfeOf(p,Y).st)),an=c?[]:pfCheck(r.id,Y);
+  let st;if(c&&c.ap&&c.ap.st==="s")st=`<span class="pfst pfs-i">In approvazione</span> <span class="muted" style="font-size:12px">da ${nm(c.ap.to)} · inviato il ${fmt(c.at)}</span>`;
+  else if(c)st=`<span class="pfst pfs-a">Ufficiale</span> <span class="muted" style="font-size:12px">${c.ap&&c.ap.fin?fmt(c.ap.fin)+" · "+pfeE(c.ap.finBy):fmt(c.at)}</span>`;
+  else st=`<span class="pfst pfs-b">Da inviare</span> <span class="muted" style="font-size:12px">${L.length-nv.length}/${L.length} piani approvati</span>`;
+  const ok=!c&&!nv.length&&!an.length;
+  return `<div class="pfr" style="display:block"><b>${pfeE(r.name)}</b><br>${st}${no&&!c?`<div class="pfnota"><b>Rimandato da ${pfeE(no.by)}</b> il ${fmt(no.at)}: ${pfeE(no.nota)}</div>`:""}
+   ${c?"":`<p class="muted" style="font-size:12px;margin:4px 0">${nv.length?"Mancano: "+nv.map(p=>pfeE(p.name)).join(", "):an.length?an.length+" anomalie sui parametri HR":"Nessuna anomalia"}</p>`}
+   ${c?"":`<div class="row" style="gap:6px"><button class="pri" data-pen="${r.id}"${ok?"":" disabled"}>Invia al livello superiore</button><button class="ghost" data-pev="${r.id}">Verifica</button></div>`}</div>`}).join("");
+ $("pfeenb").querySelectorAll("[data-pen]").forEach(b=>b.onclick=()=>pfConfirm(+b.dataset.pen,Y));
+ $("pfeenb").querySelectorAll("[data-pev]").forEach(b=>b.onclick=()=>pfVerify(+b.dataset.pev,Y));
+ const SU=pfSuMine(Y);$("pfesu").hidden=!SU.length;
+ $("pfesub").innerHTML=SU.map(([rid,c])=>{const L=pfPeople(rid),h=L.reduce((a,p)=>a+pfOre(p,Y),0),d=pfDiff(rid,Y)||[];
+  return `<div class="pfr"><div><b>${pfeE(repName(rid))}</b> <span class="muted">· ${L.length} persone · ${h1(h)} h</span><br><span class="muted" style="font-size:12px">inviato da ${pfeE(c.by)} il ${fmt(c.at)}${(c.ap.st0||[]).length?" · approvato da "+c.ap.st0.map(z=>pfeE(z.by)).join(", "):""}</span>${d.length?`<div class="pfnota">Variato dopo l'invio: ${d.map(pfeE).join(", ")}</div>`:""}</div><div class="row" style="gap:6px"><button class="pri" data-psu="${rid}">Approva</button><button data-psn="${rid}">Rimanda con nota</button><button class="ghost" data-pev="${rid}">Dettaglio</button></div></div>`}).join("");
+ $("pfesub").querySelectorAll("[data-psu]").forEach(b=>b.onclick=()=>pfApUp(+b.dataset.psu,Y));
+ $("pfesub").querySelectorAll("[data-psn]").forEach(b=>b.onclick=()=>pfApNo(+b.dataset.psn,Y));
+ $("pfesub").querySelectorAll("[data-pev]").forEach(b=>b.onclick=()=>pfVerify(+b.dataset.pev,Y))}
 // ===== Organigramma (16.6.0) =====
 // Albero degli enti. Il genitore di un ente e' rp.par (0 = in cima) se impostato dall'admin, altrimenti ricavato:
 // l'ente di chi approva il responsabile. Collegare A sotto B aggiunge A agli enti seguiti dei responsabili di B
@@ -2205,8 +2250,9 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     const reps=S.reparti.filter(r=>!isAutoRep(r)&&pfPeople(r.id).length&&(full||mine.includes(r.id)));
     $("hrt").innerHTML=`<tr><th class="name">Ente</th>${full?'<th class="name">Responsabile</th>':""}<th class="name">Piano confermato</th><th class="name">Rispetto del piano</th></tr>`+(reps.length?reps.map(r=>{const c=pfOf(r.id,Y),d=pfDiff(r.id,Y),rs=pfResp(r.id).map(x=>x.name).join(", ")||"–",can=pfCanConf(r.id),late=pfLate(r.id,Y);
       let conf;
-      if(c)conf=`<span class="hrok">✓</span> <span class="muted">${fmt(c.at)} · ${c.by}</span>${P.scad&&c.at>Y+"-"+P.scad?` <span class="hrlate">confermato in ritardo</span>`:""}${can?` <button class="ghost" data-pfr="${r.id}">Annulla</button>`:""}`;
-      else conf=`<span class="hrno">✕</span> Piano non confermato`+(can?` <button data-pfc="${r.id}" style="margin-left:8px">Conferma piano ferie ${Y}</button>`:"");
+      if(c&&c.ap&&c.ap.st==="s")conf=`<span class="hrno" style="color:#8a6400">…</span> In approvazione <span class="muted">(inviato ${fmt(c.at)} · ${c.by})</span>`;
+      else if(c)conf=`<span class="hrok">✓</span> <span class="muted">${fmt(c.at)} · ${c.by}</span>${P.scad&&c.at>Y+"-"+P.scad?` <span class="hrlate">confermato in ritardo</span>`:""}${can?` <button class="ghost" data-pfr="${r.id}">Annulla</button>`:""}`;
+      else conf=`<span class="hrno">✕</span> Piano non confermato`+(can?` <button data-pfc="${r.id}" style="margin-left:8px">Invia al livello superiore</button>`:"");
       const ris=!c?'<span class="muted">–</span>':d.length?`<div class="hrbad"><strong>Piano non rispettato</strong>${full&&rs!=="–"?" · responsabile: "+rs:""}<ul>${d.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:'<span class="hrgood">Piano rispettato</span>';
       return `<tr><td class="name">${r.name}${mine.includes(r.id)&&me?` <button class="ghost" data-pfv="${r.id}" style="margin-left:6px" title="Anomalie del piano in questo momento">Verifica</button>`:""}</td>${full?`<td class="name" data-l="Responsabile" style="font-weight:400">${rs}</td>`:""}<td class="name" data-l="Piano confermato" style="font-weight:400;white-space:normal">${conf}</td><td class="name" data-l="Rispetto del piano" style="font-weight:400;white-space:normal">${ris}</td></tr>`}).join(""):`<tr><td colspan="4" class="muted">Nessun ente con persone.</td></tr>`);
     $("hrt").querySelectorAll("[data-pfv]").forEach(b=>b.onclick=()=>pfVerify(+b.dataset.pfv,Y));
