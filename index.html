@@ -490,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.16.0",APP_REV_DATE="15/12/2026";
+const APP_REV="16.17.0",APP_REV_DATE="15/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1663,6 +1663,9 @@ function reqSheet(){
   <label id="hrsl"${FULL.includes(tipo)||ORA1.includes(tipo)||tipo==="CH"?" hidden":""}>Ore al giorno<select id="hrs">${Array.from({length:14},(_,i)=>(i+1)/2).concat([8]).map(h=>`<option value="${h}"${h===hrs?" selected":""}>${h===8?"giornata intera (8)":String(h).replace(".",",")}</option>`).join("")}</select></label>
   ${xFields(tipo)}
   <button class="pri" id="send" style="align-self:flex-end">Invia richiesta</button></div>`;
+  if(lvl(person(me))>=2){s.insertAdjacentHTML("beforeend",`<div style="border-top:1px solid var(--line);padding-top:8px"><strong>Oppure forza il turno</strong> <span class="muted">(subito valido, senza approvazione)</span></div><div class="row opts">${["M","P","MSV","PSV","N","G","SV",...CUS(),"R"].map(k=>`<button class="${k}" data-fk="${k}" title="${LAB[k]}">${TXT[k]||k}</button>`).join("")}<button data-fk="">Ripristina giro</button></div>`);
+   s.querySelectorAll("[data-fk]").forEach(b=>b.onclick=()=>{const v=b.dataset.fk,p=person(me);for(const d of sel){const k=me+"|"+d;if(v)S.ov[k]=v;else delete S.ov[k]}
+    logIt(me,`turno → ${v?LAB[v]:"come da giro"}: ${runs(p,sel).map(x=>fmt(x[0])+(x.length>1?"–"+fmt(x[x.length-1]):"")).join(", ")}`);const n=sel.length;sel=[];save();closeSheet();toast((v?LAB[v]+" impostato":"Ripristinato dal giro")+` · ${n} ${n===1?"giorno":"giorni"}`);render()})}
   s.hidden=false;
   $("xs").onclick=()=>{sel=[];closeSheet();render()};$("hrs").onchange=e=>{hrs=+e.target.value;xHrs()};$("tipo").onchange=e=>{tipo=e.target.value;xTipo(tipo)};
   $("send").onclick=()=>{if(!okTipi(person(me),sel).some(t=>t.k===tipo))return toast("Voce non disponibile per i giorni scelti");sendReq()};
@@ -1872,7 +1875,7 @@ function gMon(){const g=$("grid"),el=$("gmon");if(!g||!el)return;const sc=g.pare
 const gms=day=>day.endsWith("-01")?" ms":"";
 function gcell(p,day){const c=cellOf(p,day),mine=p.id===me;
   let cls=c.cls+gms(day)+(c.s==="R"&&isWe(day)?" we":"");if(sel.includes(day)&&mine)cls+=" sel";
-  cls+=ro?"":me?(mine?(c.r||(!["R","RC","MA"].includes(c.s))||(c.s==="R"&&!/\bRC\b/.test(c.cls))?" click":""):isAppr(p.id)?" click":" lock"):" click";return [cls,c.txt]}
+  cls+=ro?"":me?(mine?(c.r||lvl(p)>=2||(!["R","RC","MA"].includes(c.s))||(c.s==="R"&&!/\bRC\b/.test(c.cls))?" click":""):isAppr(p.id)?" click":" lock"):" click";return [cls,c.txt]}
 const gtot=(grp,k,day)=>grp.filter(p=>{const x=shift(p,day);return (x===k||(k==="SV"&&(x==="MSV"||x==="PSV")))&&!absent(p,day)}).length;
 // Aggiorna solo le celle toccate (persona, giorni vicini) e i totali del suo reparto, senza ridisegnare tutta la griglia
 function gridPatch({pid,days}){const p=person(pid),g=$("grid");if(!p||!g)return;
