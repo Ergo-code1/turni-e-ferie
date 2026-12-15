@@ -490,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.15.0",APP_REV_DATE="11/12/2026";
+const APP_REV="16.16.0",APP_REV_DATE="15/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -502,6 +502,7 @@ const WHO={all:"Tutti",resp:"Solo responsabili",ass:"Assegnata dal responsabile"
 const GIO={fer:"Feriali",fest:"Solo festivi",all:"Tutti i giorni"};const gioOf=t=>t.fest==="all"?"all":t.fest?"fest":"fer";const gioVal=v=>v==="all"?"all":v==="fest";
 function syncTipi(){if(!S)return;if(!Array.isArray(S.tipi))S.tipi=Object.entries(TIPI0).map(([k,n])=>({k,name:n,full:FULL0.includes(k),who:k==="BD"?"resp":"all",base:true,fest:k==="NR"}));
  if(!S.tipi.some(t=>t.k==="NR"||t.fest!==undefined)){const u=S.tipi.find(t=>/reperib/i.test(t.name));if(u){u.fest=true;u.full=true}else S.tipi.push({k:"NR",name:"Non reperibilità",full:true,who:"all",base:true,fest:true})}
+ for(const[k,n]of[["RC","Riposo compensativo"],["MA","Mutua"]])if(!S.tipi.some(t=>t.k===k))S.tipi.push({k,name:n,full:true,who:"all",base:true});
  TIPI=Object.fromEntries(S.tipi.map(t=>[t.k,t.name]));FULL=S.tipi.filter(t=>t.full).map(t=>t.k);TIPI.A="Assenza giustificata";if(!TIPI.CH)TIPI.CH="Cambio orario"}
 const canTipo=(t,p,asg)=>t.who==="all"||(t.who==="resp"&&p&&lvl(p)>=2)||(!!asg&&t.who==="ass");
 // Giorno "festivo" per una persona: festività in calendario oppure giorno di riposo (sabato/domenica a riposo)
@@ -1059,7 +1060,8 @@ const RULC={CU:"Chiusure",M:"Mattina",P:"Pomeriggio",MSV:"Mattina a Settimo Vitt
 function ruleHit(p,day,s){const rs=p.rules;if(!rs||!rs.length)return null;const dow=D(day).getDay();
  for(const r of rs){if(r.dow!==dow||(r.from&&day<r.from)||(r.to&&day>r.to))continue;if(!r.always&&s==="R")continue;if(r.every>1){const k=Math.round((D(monday(day))-D(monday(r.from||"2026-01-05")))/6048e5);if(((k%r.every)+r.every)%r.every)continue}return r}return null}
 function applyRules(p,day,s){const r=ruleHit(p,day,s);return r?r.code:s}
-const P0C=new Map();const clrPC=()=>P0C.clear();
+let RCMA=null,RCMAr=null;const rcmaL=()=>{if(!RCMA||RCMAr!==S.reqs){RCMAr=S.reqs;RCMA=(S.reqs||[]).filter(r=>r.st==="ok"&&(r.tipo==="RC"||r.tipo==="MA"))}return RCMA};
+const P0C=new Map();const clrPC=()=>{P0C.clear();RCMA=null};
 function plan0(p,day){const ck=p.id+"|"+day;let v=P0C.get(ck);if(v===undefined){v=plan0x(p,day);P0C.set(ck,v)}return v}
 function plan0x(p,day){const s0=plan0b(p,day);return (profAt(p,day)==="none"||!p.rep||(p.in&&day<p.in)||S.fest.includes(day))?s0:applyRules(p,day,s0)}
 function pgAt(p,day){const a=p.pg;if(!a||!a.length)return null;let r=null;for(const g of a)if(g.from<=day&&(!g.to||day<=g.to)&&(!r||g.from>r.from))r=g;return r}
@@ -1104,7 +1106,7 @@ function rcDay(p,day){
 }
 function plan(p,day){return rcDay(p,day)?"R":plan0(p,day)}
 const hOf=k=>S.hist&&S.hist[k];
-const shift=(p,day)=>{if(day<APP0)return "";const k=p.id+"|"+day,o=S.ov[k]||hOf(k);return o==="RC"?"R":o||plan(p,day)}
+const shift=(p,day)=>{if(day<APP0)return "";const k=p.id+"|"+day;let o=S.ov[k]||hOf(k);if(!o){const L=rcmaL();if(L.length){const r=L.find(r=>r.pid===p.id&&r.days.includes(day));if(r)o=r.tipo}}return o==="RC"?"R":o||plan(p,day)}
 // Niente effetti sul passato: prima di una modifica alla pianificazione (giro, profilo, regole) salva in S.hist
 // i turni dei giorni passati (da inizio anno precedente a ieri) che la modifica cambierebbe
 // Annulla: prima di ogni modifica su una sola persona salvo com'era (piano, giro, regole, cambi, storico dei giorni passati)
@@ -1383,8 +1385,8 @@ function sendReq(){
   const same=S.reqs.filter(r=>r.pid===me&&r.st==="wait"&&r.tipo===tipo&&r.h===h&&tipo!=="ST"&&!note&&!r.note);
   S.reqs=S.reqs.filter(r=>!same.includes(r));
   const all=same.flatMap(r=>r.days).concat(sel),groups=runs(p,all);
-  groups.forEach((g,i)=>S.reqs.push({id:Date.now()+i,pid:me,days:g,h,tipo,st:"wait",note}));
-  sel=[];closeSheet();save();toast(groups.length===1?"Richiesta inviata":`${groups.length} richieste inviate (periodi separati)`);render();
+  groups.forEach((g,i)=>S.reqs.push({id:Date.now()+i,pid:me,days:g,h,tipo,st:tipo==="MA"?"ok":"wait",note,...(tipo==="MA"?{appr:todayIso}:{})}));
+  sel=[];closeSheet();save();toast(tipo==="MA"?"Mutua inserita":groups.length===1?"Richiesta inviata":`${groups.length} richieste inviate (periodi separati)`);render();
 }
 
 function fillWho(){
@@ -1486,6 +1488,7 @@ function nbDiff(){
  const ev=(to,tit,txt,k)=>{to=[...new Set(to)].filter(x=>x&&x!==act);if(to.length)coda({to,tit,txt,k,by:an})};
  for(const [id,js] of cur.r){const r=JSON.parse(js),o=NB.r.get(id);if(o===js)continue;const q=person(r.pid);if(!q)continue;
   if(!o){if(r.pid===act&&r.st==="wait")ev(apTo(q),"Nuova richiesta",q.name+": "+rqLab(r),"rq");
+   else if(r.pid===act&&r.tipo==="MA")ev(apTo(q),"Mutua inserita",q.name+": "+rqLab(r),"rq");
    else if(r.pid!==act&&!nbOld((r.days||[])[0]))modAdd(r.pid,rqLab(r)+(r.st==="ok"?" inserita":" aggiunta"));continue}
   const p=JSON.parse(o);
   if(r.pid!==act&&p.st!==r.st&&(r.st==="ok"||r.st==="no"))ev([r.pid],r.st==="ok"?"Richiesta approvata":p.st==="ok"?"Richiesta revocata":"Richiesta rifiutata",rqLab(r)+(an?" · "+an:""),"es");
