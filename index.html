@@ -490,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.19.0",APP_REV_DATE="16/12/2026";
+const APP_REV="16.20.0",APP_REV_DATE="16/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={MBO:"Mattina Bosch",PBO:"Pomeriggio Bosch",NBO:"Notte Bosch",SMM:"Semi automatico mattina",SMP:"Semi automatico pomeriggio",SMN:"Semi automatico notte",CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1089,7 +1089,7 @@ const CUS=()=>S.reparti.some(r=>r.chiu)?["CU"]:[];
 function giroNote(p,day){if(p&&p.dn&&p.dn[day]!=null)return p.dn[day];if(!p||!p.rep||S.ov[p.id+"|"+day]||(p.in&&day<p.in)||S.fest.includes(day))return "";if(pgAt(p,day)){const rh=ruleHit(p,day,plan0b(p,day));return rh&&rh.nt||""}if(profAt(p,day)!=="standard")return "";
  const rh=ruleHit(p,day,plan0b(p,day));if(rh)return rh.nt||"";const v=verOf(versOf(p),day);if(!v||v.auto||v.uni||!(v.weeks||[]).length)return "";const L=v.weeks.length,w=v.weeks[((wkIx(v,day)+offAt(p,v,day))%L+L)%L];
  return (w&&w.nt&&w.nt[D(day).getDay()])||""}
-const canNote=p=>!ro&&p&&(!me||me===p.id||isAppr(p.id));
+const canNote=p=>!ro&&p&&(!me||me===p.id||isAppr(p.id)||dirOver(p.id));
 function noteBlock(p,day){if(!canNote(p))return "";const own=p.dn&&p.dn[day]!=null;
  return `<div class="req" style="border-top:1px solid var(--line);padding-top:10px"><strong>Nota orario del giorno</strong><span class="muted"> · la vedono tutti passando sulla casella</span><div class="row"><input id="dnv" maxlength="80" style="flex:1;min-width:160px" value="${esc(giroNote(p,day))}" placeholder="es. 13:00-17:00 + chiusura 20:00-22:00"><button data-dns="${p.id}|${day}" style="align-self:flex-end">Salva nota</button>${own?`<button data-dnr="${p.id}|${day}" style="align-self:flex-end">Nota del giro</button>`:""}</div></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dns],[data-dnr]");if(!b)return;const [id,day]=(b.dataset.dns||b.dataset.dnr).split("|"),p=person(+id);if(!canNote(p))return;
@@ -1134,7 +1134,10 @@ const lvl=p=>p&&p.lvl||1,lvName=p=>S.levels[lvl(p)-1]||"Livello "+lvl(p);
 const segue=p=>[...new Set([p.rep,...(p.reps||[])])].filter(Boolean);
 const inGrid=p=>p.prof!=="none"&&!!p.rep;
 const isDG=x=>!!x&&(S.dg||[]).includes(x.id);const pVw=x=>!!x&&((MCFG.pmot||[]).includes(x.id)||isDG(x));
-const seeOf=p=>pVw(p)?S.reparti.map(r=>r.id):(p.see||segue(p));
+const subR=ids=>{const o=new Set(ids);let ch=true;while(ch){ch=false;for(const r of S.reparti)if(r.par!=null&&o.has(r.par)&&!o.has(r.id)){o.add(r.id);ch=true}}return [...o]};
+const dirR=p=>p&&lvl(p)>=3?subR(segue(p)):[];
+const dirOver=pid=>{if(ro||!me||pid===me)return false;const m=person(me),q=person(pid);return !!m&&!!q&&lvl(m)>=3&&lvl(q)<lvl(m)&&segue(q).some(r=>dirR(m).includes(r))};
+const seeOf=p=>pVw(p)?S.reparti.map(r=>r.id):[...new Set([...(p.see||segue(p)),...dirR(p)])];
 const vwr=()=>ro?S.viewers.find(v=>v.id===ro):null;
 const pianOf=x=>{if(!x||!x.pian)return null;const a=(x.pianR&&x.pianR.length?x.pianR:[x.rep]).filter(id=>id&&S.reparti.some(r=>r.id===id));return a.length?a:null};
 const planR=()=>me?pianOf(person(me)):pianOf(vwr());
@@ -1229,7 +1232,7 @@ const festOnly=()=>!canSet()&&feFlag()&&!epFlag();
 const canImp=()=>canSet()||feFlag()||epFlag();
 let yrSel=null;
 // chi approva: il primo livello sopra, nei reparti in comune; se manca sale al successivo
-function approvers(q){const c=S.people.filter(x=>x.id!==q.id&&lvl(x)>lvl(q)&&segue(x).some(r=>segue(q).includes(r)));if(!c.length){if(isDG(q))return[];let r=(S.reparti.find(x=>x.id===q.rep)||{}).par,k=0;while(r&&k++<50){const R=orgResp(r).filter(x=>x.id!==q.id);if(R.length)return R;r=(S.reparti.find(x=>x.id===r)||{}).par}return (S.dg||[]).filter(id=>id!==q.id).map(person).filter(Boolean)}const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)}
+function approvers(q){const c=S.people.filter(x=>x.id!==q.id&&lvl(x)>lvl(q)&&segue(x).some(r=>segue(q).includes(r)));if(!c.length){if(isDG(q))return[];let r=(S.reparti.find(x=>x.id===q.rep)||{}).par,k=0;while(r&&k++<50){const R=orgResp(r).filter(x=>x.id!==q.id);if(R.length)return R;r=(S.reparti.find(x=>x.id===r)||{}).par}const dg=(S.dg||[]).filter(id=>id!==q.id),dgA=dg.filter(id=>(S.dgAp||[]).includes(id));return (dgA.length?dgA:dg).map(person).filter(Boolean)}const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)}
 const isAppr=(pid)=>!ro&&(!me||approvers(person(pid)).some(x=>x.id===me));
 const PW0="123";
 const genPw=()=>"Turni-"+String(Math.floor(1000+Math.random()*9000));
@@ -1827,7 +1830,7 @@ checkUpdate();setInterval(checkUpdate,15*60*1000);document.addEventListener("vis
 let SCRT=true;
 function scrollToday(){const th=$("tdh"),sc=$("grid")&&$("grid").parentElement;if(!th||!sc||tab!=="persone")return false;const nm=$("grid").querySelector("th.name");sc.scrollLeft=Math.max(0,th.offsetLeft-(nm?nm.offsetWidth:0)-4);return true}
 let MSEL=new Set(),MON=false; // selezione multipla responsabile: "pid|giorno"
-const mCan=()=>!ro&&(!me||S.people.some(q=>q.id!==me&&isAppr(q.id)));
+const mCan=()=>!ro&&(!me||S.people.some(q=>q.id!==me&&(isAppr(q.id)||dirOver(q.id))));
 function mBar(){const b=$("mbar");if(!b)return;b.hidden=!mCan();if(b.hidden){MON=false;MSEL.clear();return}
  const ps=new Set([...MSEL].map(k=>k.split("|")[0]));$("mtog").classList.toggle("on",MON);
  $("minfo").textContent=MON?(MSEL.size?MSEL.size+" giorni · "+ps.size+(ps.size===1?" persona":" persone"):"Tocca le caselle (anche di persone diverse), poi «Assegna causale»"):"";
@@ -1878,7 +1881,7 @@ function gMon(){const g=$("grid"),el=$("gmon");if(!g||!el)return;const sc=g.pare
 const gms=day=>day.endsWith("-01")?" ms":"";
 function gcell(p,day){const c=cellOf(p,day),mine=p.id===me;
   let cls=c.cls+gms(day)+(c.s==="R"&&isWe(day)?" we":"");if(sel.includes(day)&&mine)cls+=" sel";
-  cls+=ro?"":me?(mine?(c.r||lvl(p)>=2||(!["R","RC","MA"].includes(c.s))||(c.s==="R"&&!/\bRC\b/.test(c.cls))?" click":""):isAppr(p.id)?" click":" lock"):" click";return [cls,c.txt]}
+  cls+=ro?"":me?(mine?(c.r||lvl(p)>=2||(!["R","RC","MA"].includes(c.s))||(c.s==="R"&&!/\bRC\b/.test(c.cls))?" click":""):(isAppr(p.id)||dirOver(p.id))?" click":" lock"):" click";return [cls,c.txt]}
 const gtot=(grp,k,day)=>grp.filter(p=>{const x=shift(p,day);return (x===k||(k==="SV"&&(x==="MSV"||x==="PSV"))||((x==="SM"+k||x===k+"BO")&&"MPN".includes(k)))&&!absent(p,day)}).length;
 // Aggiorna solo le celle toccate (persona, giorni vicini) e i totali del suo reparto, senza ridisegnare tutta la griglia
 function gridPatch({pid,days}){const p=person(pid),g=$("grid");if(!p||!g)return;
@@ -2079,11 +2082,12 @@ function orgRender(){const ed=orgEd(),R=S.reparti;
   $("oeb").onclick=mk;$("oen").onkeydown=e=>{if(e.key==="Enter")mk()};return}
  if(orgSel===-2){const L=(S.dg||[]).map(person).filter(Boolean).sort(pOrd),oth=S.people.filter(p=>!isDG(p)&&p.rep).sort(pOrd);
   pp.innerHTML=`<h3>Direzione generale</h3><div class="muted" style="font-size:12px">Vertice dell'organizzazione. Chi è qui vede tutti gli enti, i veri motivi delle assenze e le ore di tutti, e approva le richieste di chi non ha nessuno sopra (i direttori). Resta nel suo ente.</div>
-  <label class="l">Persone (${L.length})</label><ul class="pl">${L.map(p=>`<li><span>${orgE(p.name)}<br><span class="muted" style="font-size:12px">${orgE(lvName(p))} · ${p.rep?orgE(repName(p.rep)):"solo Direzione generale"}${p.acc&&p.acc.user?" · utente "+orgE(p.fbu||p.acc.fbu||p.acc.user):""}</span></span>${ed?`<button data-dgx="${p.id}" aria-label="Togli ${orgE(p.name)}">✕</button>`:""}</li>`).join("")||'<li class="muted">Nessuna persona</li>'}</ul>
-  ${ed?`<label class="l" for="dgf">Aggiungi persona</label><input id="dgf" list="dgl" placeholder="Scrivi il nome"><datalist id="dgl">${oth.map(p=>`<option value="${orgE(p.name)}">${orgE(repName(p.rep))}</option>`).join("")}</datalist><button class="pri" id="dgb" style="margin-top:6px">Aggiungi alla Direzione generale</button><p class="muted" style="font-size:12px;margin:6px 0 0">Se il nome non è in elenco viene creata una persona nuova, solo in Direzione generale (senza ente né turni), con nome utente e password provvisoria come le altre.</p>`:""}
+  <label class="l">Persone (${L.length})</label><ul class="pl">${L.map(p=>`<li><span>${orgE(p.name)}<br><span class="muted" style="font-size:12px">${orgE(lvName(p))} · ${p.rep?orgE(repName(p.rep)):"solo Direzione generale"}${p.acc&&p.acc.user?" · utente "+orgE(p.fbu||p.acc.fbu||p.acc.user):""}</span></span>${ed?`<label class="chk" style="font-size:12px;white-space:nowrap"><input type="checkbox" data-dgap="${p.id}"${(S.dgAp||[]).includes(p.id)?" checked":""}> Riceve le richieste</label><button data-dgx="${p.id}" aria-label="Togli ${orgE(p.name)}">✕</button>`:(S.dgAp||[]).includes(p.id)?'<span class="muted" style="font-size:12px">riceve le richieste</span>':""}</li>`).join("")||'<li class="muted">Nessuna persona</li>'}</ul>
+  ${ed?`<label class="l" for="dgf">Aggiungi persona</label><input id="dgf" list="dgl" placeholder="Scrivi il nome"><datalist id="dgl">${oth.map(p=>`<option value="${orgE(p.name)}">${orgE(repName(p.rep))}</option>`).join("")}</datalist><button class="pri" id="dgb" style="margin-top:6px">Aggiungi alla Direzione generale</button><p class="muted" style="font-size:12px;margin:6px 0 0">Spunta <b>Riceve le richieste</b> su chi deve approvare le richieste dei primi livelli (chi non ha responsabili sopra). Se nessuno ha la spunta le ricevono tutti.</p><p class="muted" style="font-size:12px;margin:6px 0 0">Se il nome non è in elenco viene creata una persona nuova, solo in Direzione generale (senza ente né turni), con nome utente e password provvisoria come le altre.</p>`:""}
   <div class="row" style="margin-top:10px"><button id="ogx">Chiudi</button></div>`;
   $("ogx").onclick=()=>{orgSel=null;render()};if(!ed)return;
-  pp.querySelectorAll("[data-dgx]").forEach(b=>b.onclick=()=>{S.dg=(S.dg||[]).filter(id=>id!==+b.dataset.dgx);save();toast("Tolto dalla Direzione generale");render()});
+  pp.querySelectorAll("[data-dgap]").forEach(c=>c.onchange=()=>{const id=+c.dataset.dgap;S.dgAp=(S.dgAp||[]).filter(x=>x!==id);if(c.checked)S.dgAp.push(id);save();toast(c.checked?"Riceverà le richieste dei primi livelli":"Non riceverà più le richieste");render()});
+  pp.querySelectorAll("[data-dgx]").forEach(b=>b.onclick=()=>{S.dg=(S.dg||[]).filter(id=>id!==+b.dataset.dgx);S.dgAp=(S.dgAp||[]).filter(id=>id!==+b.dataset.dgx);save();toast("Tolto dalla Direzione generale");render()});
   const ad=()=>{const v=$("dgf").value.trim().replace(/\s+/g," ").toUpperCase();if(!v)return toast("Scrivi il nome");let p=oth.find(x=>x.name.trim().toUpperCase()===v);
    if(!p){if(S.people.some(x=>x.name.trim().toUpperCase()===v))return toast("È già nella Direzione generale");
     p={id:Math.max(0,...S.people.map(x=>x.id))+1,name:v,prof:"none",off:0,rep:0,lvl:Math.max(1,S.levels.length),acc:{user:"",must:true,tmp:PW0}};S.people.push(p);p.acc.user=defUser(p);
