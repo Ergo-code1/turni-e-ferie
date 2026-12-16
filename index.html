@@ -490,7 +490,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.20.0",APP_REV_DATE="16/12/2026";
+const APP_REV="16.21.0",APP_REV_DATE="16/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={MBO:"Mattina Bosch",PBO:"Pomeriggio Bosch",NBO:"Notte Bosch",SMM:"Semi automatico mattina",SMP:"Semi automatico pomeriggio",SMN:"Semi automatico notte",CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1388,8 +1388,8 @@ function sendReq(){
   const same=S.reqs.filter(r=>r.pid===me&&r.st==="wait"&&r.tipo===tipo&&r.h===h&&tipo!=="ST"&&!note&&!r.note);
   S.reqs=S.reqs.filter(r=>!same.includes(r));
   const all=same.flatMap(r=>r.days).concat(sel),groups=runs(p,all);
-  groups.forEach((g,i)=>S.reqs.push({id:Date.now()+i,pid:me,days:g,h,tipo,st:tipo==="MA"?"ok":"wait",note,...(tipo==="MA"?{appr:todayIso}:{})}));
-  sel=[];closeSheet();save();toast(tipo==="MA"?"Mutua inserita":groups.length===1?"Richiesta inviata":`${groups.length} richieste inviate (periodi separati)`);render();
+  const apL=approvers(p),trDG=tipo==="TR"&&apL.length>0&&apL.every(isDG),auto=tipo==="MA"||trDG;groups.forEach((g,i)=>S.reqs.push({id:Date.now()+i,pid:me,days:g,h,tipo,st:auto?"ok":"wait",note,...(auto?{appr:todayIso}:{}),...(trDG?{apprBy:"approvazione diretta"}:{})}));if(trDG){const per=groups.map(x=>fmt(x[0])+(x.length>1?"–"+fmt(x[x.length-1]):"")).join(", ");logIt(me,"trasferta in approvazione diretta: "+per)}
+  sel=[];closeSheet();save();toast(trDG?"Trasferta inserita (approvazione diretta)":tipo==="MA"?"Mutua inserita":groups.length===1?"Richiesta inviata":`${groups.length} richieste inviate (periodi separati)`);render();
 }
 
 function fillWho(){
@@ -1492,6 +1492,7 @@ function nbDiff(){
  for(const [id,js] of cur.r){const r=JSON.parse(js),o=NB.r.get(id);if(o===js)continue;const q=person(r.pid);if(!q)continue;
   if(!o){if(r.pid===act&&r.st==="wait")ev(apTo(q),"Nuova richiesta",q.name+": "+rqLab(r),"rq");
    else if(r.pid===act&&r.tipo==="MA")ev(apTo(q),"Mutua inserita",q.name+": "+rqLab(r),"rq");
+   else if(r.pid===act&&r.tipo==="TR"&&r.st==="ok"&&r.apprBy==="approvazione diretta")ev(apTo(q),"Trasferta (approvazione diretta)",q.name+": "+rqLab(r),"rq");
    else if(r.pid!==act&&!nbOld((r.days||[])[0]))modAdd(r.pid,rqLab(r)+(r.st==="ok"?" inserita":" aggiunta"));continue}
   const p=JSON.parse(o);
   if(r.pid!==act&&p.st!==r.st&&(r.st==="ok"||r.st==="no"))ev([r.pid],r.st==="ok"?"Richiesta approvata":p.st==="ok"?"Richiesta revocata":"Richiesta rifiutata",rqLab(r)+(an?" · "+an:""),"es");
