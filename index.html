@@ -475,6 +475,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
       </div>
     </div></details>
 <details class="fold" id="acgen"><summary><span>Genera turni</span></summary><div class="fb"><div id="genb"></div></div></details>
+<details class="fold" id="acimp"><summary><span>Importa turni da file</span></summary><div class="fb"><div id="impb"></div></div></details>
 </section>
 
 
@@ -490,7 +491,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.21.0",APP_REV_DATE="16/12/2026";
+const APP_REV="16.22.0",APP_REV_DATE="16/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={MBO:"Mattina Bosch",PBO:"Pomeriggio Bosch",NBO:"Notte Bosch",SMM:"Semi automatico mattina",SMP:"Semi automatico pomeriggio",SMN:"Semi automatico notte",CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -2771,5 +2772,69 @@ setTimeout(()=>{if(!TFD.ready&&$("lgc")&&!$("lgc").hidden&&!$("lgu"))$("lgc").qu
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
  if(ios&&!standalone()&&!closed())setTimeout(()=>{tx.textContent="Per installare: tocca Condividi e poi «Aggiungi alla schermata Home»";go.hidden=true;bar.hidden=false},2000);
 })();
+</script>
+<script>
+/* Importazione turni da file — formato Vigilanza (sorveglianza) */
+const IMPF={vig:{n:"Vigilanza (sorveglianza)",parse:impVig}};
+function impNorm(t){return String(t==null?"":t).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/\s+/g," ").trim()}
+function impCell(t){const u=impNorm(t).replace(/(\d)\.(\d)/g,"$1:$2");if(!u)return null;
+ const rg=[...u.matchAll(/(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})/g)].map(m=>m[1].padStart(2,"0")+":"+m[2]+"-"+m[3].padStart(2,"0")+":"+m[4]);
+ const chi=/CHIUSURA/.test(u);let c=null,nt="";
+ if(/^RIPOSO/.test(u))c="R";
+ else if(/^COPERTURA/.test(u)){c="G";const h=u.match(/(\d{1,2})\s*HR?\s*[-.]\s*(\d{1,2})\s*HR?/);nt="copertura"+(h?" "+h[1]+"-"+h[2]:"")}
+ else if(/^MATTIN/.test(u))c="M";else if(/^POMERIGG/.test(u))c="P";else if(/^NOTTE/.test(u))c="N";else if(/^CHIUSURA/.test(u)){c="CU";nt=rg[0]||""}
+ if(!c)return {err:"turno non riconosciuto: "+String(t).trim()};
+ if("MPN".includes(c)){nt=rg[0]||"";if(chi&&rg[1])nt+=" + chiusura "+rg[1]}
+ return {c,nt,raw:String(t).trim()}}
+function impVig(aoa){
+ const out={title:"",ops:[],days:[],errs:[]};out.title=impNorm((aoa[0]||[]).find(x=>String(x||"").trim())||"");
+ let hr=-1;for(let r=0;r<Math.min(aoa.length,10);r++)if((aoa[r]||[]).some(x=>impNorm(x)==="OPERATORE")){hr=r;break}
+ if(hr<0){out.errs.push("Riga OPERATORE non trovata");return out}
+ const nr=aoa[hr+1]||[];out.ops=nr.map(x=>String(x||"").trim()).filter(Boolean);
+ if(!out.ops.length){out.errs.push("Nomi degli operatori non trovati");return out}
+ for(let r=hr+2;r<aoa.length;r++){const row=aoa[r]||[],m=String(row[0]||"").trim().match(/^(\d{1,2})\s*-/);if(!m)continue;
+  const v=row.slice(1).map(x=>String(x||"").trim()).filter(Boolean),d=+m[1];
+  if(v.length!==out.ops.length){out.errs.push(`Giorno ${d}: trovate ${v.length} caselle invece di ${out.ops.length}`);continue}
+  const cs=v.map(impCell);cs.forEach((x,i)=>{if(x.err)out.errs.push(`Giorno ${d}, ${out.ops[i]}: ${x.err}`)});out.days.push({d,cs})}
+ return out}
+const IMPMES=["GENNAIO","FEBBRAIO","MARZO","APRILE","MAGGIO","GIUGNO","LUGLIO","AGOSTO","SETTEMBRE","OTTOBRE","NOVEMBRE","DICEMBRE"];
+function impGuessMonth(t){const u=impNorm(t),y=(u.match(/\b(20\d\d)\b/)||[])[1];const i=IMPMES.findIndex(m=>u.includes(m));return y&&i>=0?y+"-"+String(i+1).padStart(2,"0"):""}
+function impMatch(op,ppl){const u=impNorm(op).replace(/[^A-Z ]/g," ").trim().split(" ").filter(Boolean);if(!u.length)return null;
+ const sur=u.reduce((a,b)=>b.length>a.length?b:a),ini=u.find(x=>x!==sur&&x.length<=2)||"";
+ const c=ppl.filter(p=>{const t=impNorm(p.name).split(" ");return t.includes(sur)&&(!ini||t.some(x=>x!==sur&&x.startsWith(ini[0])))});return c.length===1?c[0]:null}
+const impDim=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+const impCan=p=>!ro&&inGrid(p)&&(!me||isAppr(p.id)||dirOver(p.id)||(planR()||[]).includes(p.rep)||p.id===me&&lvl(p)>=2);
+let IMPD=null;
+function impBox(){const b=$("impb");if(!b||b.dataset.ok)return;b.dataset.ok=1;
+ b.innerHTML=`<p class="muted" style="margin-top:0">Riporta in <b>Persone</b> i turni di un mese letti da un file. Scegli il tipo di file, il mese e il file: prima di applicare vedi l'anteprima.</p>
+ <div class="row" style="align-items:flex-end;gap:10px;flex-wrap:wrap"><label>Tipo di file<select id="impt">${Object.entries(IMPF).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("")}</select></label>
+ <label>Mese<input type="month" id="impm"></label><label>File<input type="file" id="impf" accept=".xls,.xlsx"></label><button class="pri" id="impr">Leggi file</button></div><div id="impo" style="margin-top:10px"></div>`;
+ $("impf").onchange=()=>{IMPD=null;$("impo").innerHTML=""};$("impm").onchange=$("impf").onchange;
+ $("impr").onclick=impRead}
+async function impRead(){const f=$("impf").files[0],ym=$("impm").value,o=$("impo");
+ if(!f)return toast("Scegli il file");
+ try{await needXlsx()}catch(e){return toast("Lettore Excel non disponibile: controlla la connessione")}
+ let aoa;try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false})}catch(e){return toast("File non leggibile")}
+ const r=IMPF[$("impt").value].parse(aoa);
+ if(!ym){const g=impGuessMonth(r.title);if(g){$("impm").value=g;return impRead()}return toast("Scegli il mese")}
+ const n=impDim(ym),ds=r.days.map(x=>x.d),okN=r.days.length===n&&ds.every((d,i)=>d===i+1);
+ const errs=[...r.errs];if(!okN)errs.unshift(`Il file ha ${r.days.length} giorni, il mese scelto ne ha ${n}: controlla mese e file`);
+ const ppl=S.people.filter(impCan).sort((a,b)=>a.name.localeCompare(b.name,"it"));
+ IMPD={ym,r,map:r.ops.map(op=>{const m=impMatch(op,ppl);return m?m.id:0})};
+ const mon=new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
+ o.innerHTML=(errs.length?`<div class="card" style="border-color:#d32f2f;padding:8px"><b style="color:#d32f2f">Da controllare</b><ul style="margin:4px 0 0">${errs.map(e=>`<li>${esc(e)}</li>`).join("")}</ul></div>`:`<p style="color:var(--accent);margin:0 0 6px"><b>✓ ${n} giorni, combacia con ${mon}</b></p>`)
+  +`<div class="row" style="gap:12px;flex-wrap:wrap;margin:8px 0">${r.ops.map((op,i)=>`<label>${esc(op)}<select data-impp="${i}"><option value="0">— non importare —</option>${ppl.map(p=>`<option value="${p.id}"${p.id===IMPD.map[i]?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label>`).join("")}</div>`
+  +`<div class="scroll"><table class="ore"><tr><th>Giorno</th>${r.ops.map(op=>`<th>${esc(op)}</th>`).join("")}</tr>${r.days.map(x=>`<tr><td>${x.d}</td>${x.cs.map(c=>`<td title="${esc(c.raw||"")}">${c.err?"⚠":`<b>${TXT[c.c]||c.c}</b> <span class="muted">${esc(c.nt)}</span>`}</td>`).join("")}</tr>`).join("")}</table></div>`
+  +(errs.length?"":`<div class="row" style="margin-top:8px"><button class="pri" id="impok">Applica a ${mon}</button></div>`);
+ o.querySelectorAll("[data-impp]").forEach(s=>s.onchange=()=>{IMPD.map[+s.dataset.impp]=+s.value});
+ if($("impok"))$("impok").onclick=()=>confirm2($("impok"),impApply)}
+function impApply(){const {ym,r,map}=IMPD;let n=0,np=0;
+ r.ops.forEach((op,i)=>{const p=person(map[i]);if(!p)return;np++;
+  for(const x of r.days){const c=x.cs[i],day=ym+"-"+String(x.d).padStart(2,"0"),k=p.id+"|"+day;S.ov[k]=c.c;
+   if(c.nt){p.dn=p.dn||{};p.dn[day]=c.nt.slice(0,80)}else if(p.dn){delete p.dn[day];if(!Object.keys(p.dn).length)delete p.dn}n++}
+  logIt(p.id,`turni di ${ym.slice(5)}/${ym.slice(0,4)} importati da file (${IMPF[$("impt").value].n})`)});
+ if(!np)return toast("Nessuna persona abbinata");
+ save();toast(`Importati ${n} giorni per ${np} ${np===1?"persona":"persone"}`);IMPD=null;$("impo").innerHTML="";$("impf").value="";render()}
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="acimp"&&e.target.open)impBox()},true);
 </script>
 </body></html>
