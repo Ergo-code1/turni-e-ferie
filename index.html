@@ -491,7 +491,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.22.0",APP_REV_DATE="16/12/2026";
+const APP_REV="16.23.0",APP_REV_DATE="17/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={MBO:"Mattina Bosch",PBO:"Pomeriggio Bosch",NBO:"Notte Bosch",SMM:"Semi automatico mattina",SMP:"Semi automatico pomeriggio",SMN:"Semi automatico notte",CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -719,7 +719,7 @@ function applyLogin(k){LOGGED=k;sel=[];SCRT=true;GX.a=GX.b=0;cur.y=new Date().ge
  if(k==="a"){me=0;ro=false}else if(k[0]==="p"){me=+k.slice(1);ro=false}else{me=0;ro=+k.slice(1)}
  const adm=k==="a";$("whol").hidden=!adm;$("whoname").hidden=adm;
  $("whoname").textContent=adm?"":(k[0]==="p"?person(me).name:(S.viewers.find(v=>v.id===ro)||{}).name||"");
- if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab()))tab="persone";
+ if((tab==="imp"&&!canImp())||(tab==="turni"&&!canTurni())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab()))tab="persone";
  $("lgc").hidden=true;fillWho();render();
  if(me&&person(me).acc&&person(me).acc.must&&!person(me).acc.nopw)pwSheet();nbReset();comStart()}
 function doLogout(){try{localStorage.removeItem("tf-login")}catch(e){}if(FBM&&TFD.fb){pushDrop().then(()=>TFD.fb.auth.signOut()).finally(()=>location.reload());return}LOGGED=null;me=0;ro=false;closeSheet();showLogin()}
@@ -1090,7 +1090,7 @@ const CUS=()=>S.reparti.some(r=>r.chiu)?["CU"]:[];
 function giroNote(p,day){if(p&&p.dn&&p.dn[day]!=null)return p.dn[day];if(!p||!p.rep||S.ov[p.id+"|"+day]||(p.in&&day<p.in)||S.fest.includes(day))return "";if(pgAt(p,day)){const rh=ruleHit(p,day,plan0b(p,day));return rh&&rh.nt||""}if(profAt(p,day)!=="standard")return "";
  const rh=ruleHit(p,day,plan0b(p,day));if(rh)return rh.nt||"";const v=verOf(versOf(p),day);if(!v||v.auto||v.uni||!(v.weeks||[]).length)return "";const L=v.weeks.length,w=v.weeks[((wkIx(v,day)+offAt(p,v,day))%L+L)%L];
  return (w&&w.nt&&w.nt[D(day).getDay()])||""}
-const canNote=p=>!ro&&p&&(!me||me===p.id||isAppr(p.id)||dirOver(p.id));
+const canNote=p=>!ro&&p&&(!me||me===p.id||isPlan(p.id)||dirOver(p.id));
 function noteBlock(p,day){if(!canNote(p))return "";const own=p.dn&&p.dn[day]!=null;
  return `<div class="req" style="border-top:1px solid var(--line);padding-top:10px"><strong>Nota orario del giorno</strong><span class="muted"> · la vedono tutti passando sulla casella</span><div class="row"><input id="dnv" maxlength="80" style="flex:1;min-width:160px" value="${esc(giroNote(p,day))}" placeholder="es. 13:00-17:00 + chiusura 20:00-22:00"><button data-dns="${p.id}|${day}" style="align-self:flex-end">Salva nota</button>${own?`<button data-dnr="${p.id}|${day}" style="align-self:flex-end">Nota del giro</button>`:""}</div></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-dns],[data-dnr]");if(!b)return;const [id,day]=(b.dataset.dns||b.dataset.dnr).split("|"),p=person(+id);if(!canNote(p))return;
@@ -1234,7 +1234,15 @@ const canImp=()=>canSet()||feFlag()||epFlag();
 let yrSel=null;
 // chi approva: il primo livello sopra, nei reparti in comune; se manca sale al successivo
 function approvers(q){const c=S.people.filter(x=>x.id!==q.id&&lvl(x)>lvl(q)&&segue(x).some(r=>segue(q).includes(r)));if(!c.length){if(isDG(q))return[];let r=(S.reparti.find(x=>x.id===q.rep)||{}).par,k=0;while(r&&k++<50){const R=orgResp(r).filter(x=>x.id!==q.id);if(R.length)return R;r=(S.reparti.find(x=>x.id===r)||{}).par}const dg=(S.dg||[]).filter(id=>id!==q.id),dgA=dg.filter(id=>(S.dgAp||[]).includes(id));return (dgA.length?dgA:dg).map(person).filter(Boolean)}const mn=Math.min(...c.map(lvl));return c.filter(x=>lvl(x)===mn)}
-const isAppr=(pid)=>!ro&&(!me||approvers(person(pid)).some(x=>x.id===me));
+// Gestione area: chi è in un'area del suo ente può avere "approva" (p.aAp) e/o "pianifica" (p.aPl) per le persone della stessa area (stesso livello o inferiore)
+const areaMate=(m,q)=>!!m&&!!q&&m.id!==q.id&&!!m.area&&!!m.rep&&q.rep===m.rep&&q.area===m.area&&lvl(q)<=lvl(m);
+const areaAps=q=>q?S.people.filter(x=>x.aAp&&areaMate(x,q)):[];
+const isResp=(pid)=>!ro&&(!me||approvers(person(pid)).some(x=>x.id===me));
+const isAppr=(pid)=>isResp(pid)||(!ro&&!!me&&areaAps(person(pid)).some(x=>x.id===me));
+const isPlan=(pid)=>{if(isResp(pid))return true;if(ro||!me)return false;const m=person(me);return !!m&&!!m.aPl&&areaMate(m,person(pid))};
+// Pianificatore d'area (spunta "Pianifica turni" sotto l'area): vede la scheda Turni; Regole e Giro turni in sola lettura, Genera turni solo per le persone della sua area
+const aplOnly=()=>{if(ro||!me||canSet())return false;const m=person(me);return !!m&&!!m.aPl&&!!m.area&&!!m.rep};
+const canTurni=()=>canSet()||aplOnly();
 const PW0="123";
 const genPw=()=>"Turni-"+String(Math.floor(1000+Math.random()*9000));
 const userOf=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,".").replace(/^\.|\.$/g,"");
@@ -1245,14 +1253,14 @@ function pgHtml(p){if(!inGrid(p))return "";const g=pgAt(p,todayIso),nx=(p.pg||[]
  return `<div class="acc"><span class="cl">Turni</span><span>${g?"Ora: "+t(g):'<span class="muted">Segue il giro del reparto.</span>'}</span>${nx?`<span>Poi: ${t(nx)}</span>`:""}<span class="muted">Si cambiano da Turni &gt; Genera turni.</span></div>`}
 let GEN=null;
 function genCodes(r){const c=["G","M","P","N","SMM","SMP","SMN","MBO","PBO","NBO","SV","MSV","PSV"];if(r&&r.chiu)c.push("CU");c.push("R");return c}
-function genRender(){const box=$("genb");if(!box)return;const reps=RP().filter(r=>!isAutoRep(r));if(!reps.length){box.innerHTML='<p class="muted">Nessun reparto da pianificare.</p>';return}
+function genRender(){const box=$("genb");if(!box)return;const reps=RP().filter(r=>!isAutoRep(r)&&(!aplOnly()||r.id===person(me).rep));if(!reps.length){box.innerHTML='<p class="muted">Nessun reparto da pianificare.</p>';return}
  if(!GEN||!reps.some(r=>r.id===GEN.rep)){const nm=add(monday(todayIso),7);GEN={rep:(reps.find(r=>r.id===giroRep)||reps[0]).id,sch:"",n:"",w:[GEN_G.slice()],sel:[],st:{},from:nm,to:"",pw:0}}
  const R=S.reparti.find(r=>r.id===GEN.rep),SC=R.schemi||[],CO=genCodes(R),L=GEN.w.length;
- const ppl=S.people.filter(p=>p.rep===R.id&&inGrid(p)).sort(pOrd);GEN.sel=GEN.sel.filter(id=>ppl.some(p=>p.id===id));
+ const ppl=S.people.filter(p=>p.rep===R.id&&inGrid(p)&&(!aplOnly()||isPlan(p.id))).sort(pOrd);GEN.sel=GEN.sel.filter(id=>ppl.some(p=>p.id===id));
  const sel=GEN.sel.map(person),f0=monday(GEN.from),nw=Math.min(26,GEN.pw||Math.max(4,L)),days=[];for(let i=0;i<nw*7;i++)days.push(add(f0,i));
  const newC=(p,day)=>{if(GEN.to&&day>GEN.to)return null;if(S.fest.includes(day)||(p.in&&day<p.in))return "R";const k=Math.floor(Math.round((D(monday(day))-D(f0))/864e5)/7);return GEN.w[((k+(GEN.st[p.id]||0))%L+L)%L][(D(day).getDay()+6)%7]||"R"};
  const cell=c=>`<td class="c ${c}">${TXT[c]||(c==="R"?"·":c)}</td>`;
- const act=S.people.filter(p=>p.rep===R.id&&(p.pg||[]).some(g=>!g.to||g.to>=todayIso));
+ const act=S.people.filter(p=>p.rep===R.id&&(!aplOnly()||isPlan(p.id))&&(p.pg||[]).some(g=>!g.to||g.to>=todayIso));
  box.innerHTML=`<p class="muted" style="margin-top:-6px">Crea uno schema di settimane, scegli le persone e da quale settimana parte ognuna, guarda l'anteprima e applica. Chi ha turni generati non segue il giro del reparto. I giorni passati, le ferie e le modifiche fatte a mano sulla griglia restano.</p>
  <div class="row"><label>Reparto<select id="gnrep">${opt(String(R.id),Object.fromEntries(reps.map(r=>[r.id,r.name])))}</select></label>
  <label>Schema<select id="gnsch"><option value="">— nuovo schema —</option>${SC.map(x=>`<option value="${x.id}"${String(x.id)===String(GEN.sch)?" selected":""}>${esc(x.n)} (${x.w.length} sett.)</option>`).join("")}</select></label></div>
@@ -1420,7 +1428,7 @@ $("accb").onclick=()=>{const u=TFD.fb&&TFD.fb.auth.currentUser;if(!u)return;cons
  ap();$("themeb").onclick=()=>{th=nx[th];try{localStorage.setItem("tf-theme",th)}catch(e){}ap()}}
 fillWho();
 function confirm2(b,fn){if(b.dataset.c){fn()}else{b.dataset.c=1;const t=b.textContent;b.textContent="Conferma?";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent=t}},3000)}}
-$("who").onchange=e=>{const v=e.target.value;me=v[0]==="p"?+v.slice(1):0;ro=v[0]==="v"?+v.slice(1):false;sel=[];MSEL.clear();MON=false;if(TFD.live&&TFD.kind==="firebase")fbApply();if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab()))tab="persone";closeSheet();render()};
+$("who").onchange=e=>{const v=e.target.value;me=v[0]==="p"?+v.slice(1):0;ro=v[0]==="v"?+v.slice(1):false;sel=[];MSEL.clear();MON=false;if(TFD.live&&TFD.kind==="firebase")fbApply();if((tab==="imp"&&!canImp())||(tab==="turni"&&!canTurni())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab()))tab="persone";closeSheet();render()};
 $("prev").onclick=()=>{if(!beforeApp(cur.y,cur.m)&&beforeApp(cur.y+(cur.m===0?-1:0),(cur.m+11)%12))return toast("L'app parte da ottobre "+APP0Y);GX.a=GX.b=0;cur.m--;if(cur.m<0){cur.m=11;cur.y--}if(!me)closeSheet();render()};
 $("next").onclick=()=>{GX.a=GX.b=0;cur.m++;if(cur.m>11){cur.m=0;cur.y++}if(!me)closeSheet();render()};
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==="ore"||tab==="mese"||tab==="pfe")repsOn();closeSheet();render()});
@@ -1433,7 +1441,7 @@ var FCM_SW="sw.js";     // service worker che riceve le notifiche ad app chiusa
 var NB=null,MODQ=null,MODT=null,COMOFF=null,COMK=null,COM={},PUSHM=null;
 var ADM=999999999,ntfOn=()=>S.ntfOn!==false,comOn=()=>S.comOn!==false;
 var rcId=()=>LOGGED==="a"?(S.admCom?ADM:0):(LOGGED&&LOGGED[0]==="p"?+LOGGED.slice(1):0);
-var apTo=q=>{const a=approvers(q).map(x=>x.id);return a.length?a:(S.admNtf?[ADM]:[])};
+var apTo=q=>{const a=[...new Set([...approvers(q),...areaAps(q)].map(x=>x.id))];return a.length?a:(S.admNtf?[ADM]:[])};
 function comAut(){const w=$("comaut");if(!w)return;$("fdcom").hidden=LOGGED!=="a";if(LOGGED!=="a")return;
  const E=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
  const P=S.people.filter(p=>p.com).sort(pOrd),V=(S.viewers||[]).filter(v=>v.com).sort((a,b)=>a.name.localeCompare(b.name));
@@ -1832,7 +1840,7 @@ checkUpdate();setInterval(checkUpdate,15*60*1000);document.addEventListener("vis
 let SCRT=true;
 function scrollToday(){const th=$("tdh"),sc=$("grid")&&$("grid").parentElement;if(!th||!sc||tab!=="persone")return false;const nm=$("grid").querySelector("th.name");sc.scrollLeft=Math.max(0,th.offsetLeft-(nm?nm.offsetWidth:0)-4);return true}
 let MSEL=new Set(),MON=false; // selezione multipla responsabile: "pid|giorno"
-const mCan=()=>!ro&&(!me||S.people.some(q=>q.id!==me&&(isAppr(q.id)||dirOver(q.id))));
+const mCan=()=>!ro&&(!me||S.people.some(q=>q.id!==me&&(isPlan(q.id)||dirOver(q.id))));
 function mBar(){const b=$("mbar");if(!b)return;b.hidden=!mCan();if(b.hidden){MON=false;MSEL.clear();return}
  const ps=new Set([...MSEL].map(k=>k.split("|")[0]));$("mtog").classList.toggle("on",MON);
  $("minfo").textContent=MON?(MSEL.size?MSEL.size+" giorni · "+ps.size+(ps.size===1?" persona":" persone"):"Tocca le caselle (anche di persone diverse), poi «Assegna causale»"):"";
@@ -1883,7 +1891,7 @@ function gMon(){const g=$("grid"),el=$("gmon");if(!g||!el)return;const sc=g.pare
 const gms=day=>day.endsWith("-01")?" ms":"";
 function gcell(p,day){const c=cellOf(p,day),mine=p.id===me;
   let cls=c.cls+gms(day)+(c.s==="R"&&isWe(day)?" we":"");if(sel.includes(day)&&mine)cls+=" sel";
-  cls+=ro?"":me?(mine?(c.r||lvl(p)>=2||(!["R","RC","MA"].includes(c.s))||(c.s==="R"&&!/\bRC\b/.test(c.cls))?" click":""):(isAppr(p.id)||dirOver(p.id))?" click":" lock"):" click";return [cls,c.txt]}
+  cls+=ro?"":me?(mine?(c.r||lvl(p)>=2||(!["R","RC","MA"].includes(c.s))||(c.s==="R"&&!/\bRC\b/.test(c.cls))?" click":""):(isPlan(p.id)||dirOver(p.id))?" click":" lock"):" click";return [cls,c.txt]}
 const gtot=(grp,k,day)=>grp.filter(p=>{const x=shift(p,day);return (x===k||(k==="SV"&&(x==="MSV"||x==="PSV"))||((x==="SM"+k||x===k+"BO")&&"MPN".includes(k)))&&!absent(p,day)}).length;
 // Aggiorna solo le celle toccate (persona, giorni vicini) e i totali del suo reparto, senza ridisegnare tutta la griglia
 function gridPatch({pid,days}){const p=person(pid),g=$("grid");if(!p||!g)return;
@@ -1912,7 +1920,7 @@ const pfeOf=(p,Y)=>Object.assign({d:[],st:"b"},(p&&p.pfp||{})[Y]||{});
 const pfeSet=(p,Y,o)=>{p.pfp=Object.assign({},p.pfp||{});p.pfp[Y]=o};
 const pfeE=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const pfeIsR=q=>pfResp(q.rep).some(r=>r.id===me);
-const pfeMgr=()=>!me?S.people.filter(inGrid):S.people.filter(q=>inGrid(q)&&(pfeIsR(q)||(q.id!==me&&!pfResp(q.rep).length&&isAppr(q.id))));
+const pfeMgr=()=>!me?S.people.filter(inGrid):S.people.filter(q=>inGrid(q)&&(pfeIsR(q)||(q.id!==me&&!pfResp(q.rep).length&&isResp(q.id))));
 const pfeTab=()=>!!S.pfeOn&&!!LOGGED&&!ro&&(!me||(!!person(me)&&(inGrid(person(me))||pfeMgr().length>0)));
 const pfeSee=()=>{if(!me)return S.people.filter(inGrid);const x=person(me),M=new Set(pfeMgr().map(q=>q.id));return S.people.filter(q=>inGrid(q)&&(q.id===me||q.rep===x.rep||M.has(q.id)))};
 const pfeSpet=(p,Y)=>((p.monte||{})[Y]||0)+((p.arr||{})[Y]||0);
@@ -2148,11 +2156,11 @@ let PFHK=null;const PFH27K=()=>PFHK||(PFHK=new Set(Object.keys(PFH27).map(pfhNk)
 function pfhImp(){const M={};Object.entries(PFH27).forEach(([n,h])=>M[pfhNk(n)]=h);let c=0;(S.people||[]).forEach(p=>{if(p.pfhI&&p.pfhI[2027])return;const h=M[pfhNk(p.name)];if(h==null)return;p.pfh=p.pfh||{};if(p.pfh[2027]==null){p.pfh[2027]=h;c++}p.pfhI=Object.assign({},p.pfhI,{2027:1});c+=0});return c}
 function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&(S.people||[]).some(p=>!(p.pfhI&&p.pfhI[2027])&&PFH27K().has(pfhNk(p.name)))){const c=pfhImp();save();if(c)toast("Ore da pianificare 2027 inserite per "+c+" persone",4000)}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)){let c=0;(S.people||[]).forEach(p=>{const u=String(p.name||"").toUpperCase();if(p.name!==u){p.name=u;c++}});if(c){save();fillWho()}}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&!S.noMs){const c=migNoMs();save();if(c)toast("Montastampi ora è un ente normale: da oggi giornata lun–ven, i turni si assegnano da Turni > Genera turni",5000)}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&migMSV()){save();clrPC()}if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TFD.live)&&!S.g2027&&mig2027()){save();toast("Giro Manutenzione esteso al 2027 in continuità con novembre e dicembre")}syncTipi();if(!oreOk()&&tab==="ore")tab="persone";if(!annoOk()&&tab==="mese")tab="persone";if(SCRT&&LOGGED)setTimeout(()=>{if(SCRT&&scrollToday())SCRT=false},0);{const ys=arcYearsNeeded(),b=$("arcban");if(b){const ay=(tab==="ore"?oy:cur.y);b.hidden=!isArc(ay);b.textContent=isArc(ay)?(ARC[ay]?"📦 Anno "+ay+" archiviato":"📦 Anno "+ay+" archiviato · caricamento…"):""}ys.forEach(y=>{if(!ARC[y])ensureYear(y)})}
   const{y,m}=cur,n=new Date(y,m+1,0).getDate();
-  $("tabimp").hidden=!canImp();$("tabturni").hidden=!canSet();document.querySelector('.tabs button[data-t="ore"]').hidden=!oreOk();document.querySelector('.tabs button[data-t="mese"]').hidden=!annoOk();$("repl").hidden=!!me;$("expb").hidden=!canExp();
+  $("tabimp").hidden=!canImp();$("tabturni").hidden=!canTurni();document.querySelector('.tabs button[data-t="ore"]').hidden=!oreOk();document.querySelector('.tabs button[data-t="mese"]').hidden=!annoOk();$("repl").hidden=!!me;$("expb").hidden=!canExp();
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   ["persone","mese","ore","imp","turni","hr","com"].forEach(t=>$("v-"+t).hidden=t!==tab);$("tabpfe").hidden=!pfeTab();pfeBadge();$("v-pfe").hidden=true;$("v-pfsent").hidden=true;if(tab==="pfe")pfeRender();$("taborg").hidden=!orgTab();$("v-org").hidden=tab!=="org";if(tab==="org")orgRender();$("tabhr").hidden=!hrTab();$("tabcom").hidden=!comTab();comBadge();
   $("mlabel").textContent=new Date(y,m,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
-  $("gtitle").textContent=me?`${lvName(person(me))}${inGrid(person(me))?" · tocca i giorni sulla tua riga per chiedere ferie o permessi":" · senza piano turni"}${approvers(person(me)).length?"":""}${S.people.some(q=>q.id!==me&&isAppr(q.id))?"; tocca la riga di chi gestisci per cambiargli il turno":""}`:ro?"Sola lettura: puoi vedere tutto ma non modificare":"Tocca le celle per la modifica manuale";
+  $("gtitle").textContent=me?`${lvName(person(me))}${inGrid(person(me))?" · tocca i giorni sulla tua riga per chiedere ferie o permessi":" · senza piano turni"}${approvers(person(me)).length?"":""}${S.people.some(q=>q.id!==me&&isPlan(q.id))?"; tocca la riga di chi gestisci per cambiargli il turno":""}`:ro?"Sola lettura: puoi vedere tutto ma non modificare":"Tocca le celle per la modifica manuale";
 
   if(tab==="persone"){const gp=GPATCH;GPATCH=null;
     const days=[],mons=[];
@@ -2425,6 +2433,9 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
        <p class="muted" style="margin-top:4px">Scegli una data qualsiasi: viene controllata la sua settimana. Turni effettivi (con modifiche a mano) confrontati con il giro in bozza. Ferie, assenze e riposi compensativi non contano; le caselle col bordo rosso indicano il turno previsto dal giro.</p>`;
       $("gckd").onchange=e=>{gChk=e.target.value||null;render()}}
      $("gppl").querySelectorAll("[data-go]").forEach(sl=>sl.onchange=()=>{const V=edV();if(!V)return;V.off=V.off||{};V.off[+sl.dataset.go]=(((+sl.value-wkR)%W)+W)%W;V.offx=V.offx||{};V.offx[+sl.dataset.go]=todayIso;save();toast("Modifica in bozza: premi Rendi operativo");render()});}
+    {let n=$("gaplnote");if(!n){n=document.createElement("p");n.id="gaplnote";n.className="warn";$("grep").closest(".fb").prepend(n)}n.hidden=!aplOnly();
+     if(aplOnly()){n.textContent="Sola lettura: il giro turni vale per tutto l'ente. Per pianificare le persone della tua area usa Genera turni, Importa turni da file o tocca le loro celle nella griglia.";$("vbar").hidden=true;$("gundo").hidden=true;
+      $("acgiro").querySelectorAll("input,select,button,textarea").forEach(e=>{if(e.id!=="grep"&&e.id!=="gckd")e.disabled=true})}}
     const maxW=Math.max(...S.reparti.flatMap(r=>r.versions.map(x=>(x.weeks||[]).length)),...DV.map(x=>(x.weeks||[]).length));
     const pq=(window._pq||"").toLowerCase(),pr=window._pr||0;
     $("pfrep").innerHTML=`<option value="0">Tutti gli enti</option>${RP().map(r=>`<option value="${r.id}">${r.name}</option>`).join("")}${me?"":'<option value="-1">Senza reparto</option>'}`;$("pfrep").value=String(pr);
@@ -2444,10 +2455,11 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
         
       </div>
       ${inGrid(p)?`<label class="chk wide"><input type="checkbox" id="psw${p.id}" data-sw="${p.id}"${p.sw?" checked":""}> Può chiedere smart working</label>`:""}
-      ${inGrid(p)&&!ro&&(!me||hrFlag()||epFlag()||isAppr(p.id)||pfResp(p.rep).some(r=>r.id===me))?`<label class="chk wide"><input type="checkbox" data-ppt="${p.id}"${p.pt?" checked":""}> <span><strong>Part time</strong> · una giornata di assenza o ferie conta 4 ore (anche nel piano ferie)</span></label>`:""}
+      ${inGrid(p)&&!ro&&(!me||hrFlag()||epFlag()||isResp(p.id)||pfResp(p.rep).some(r=>r.id===me))?`<label class="chk wide"><input type="checkbox" data-ppt="${p.id}"${p.pt?" checked":""}> <span><strong>Part time</strong> · una giornata di assenza o ferie conta 4 ore (anche nel piano ferie)</span></label>`:""}
       ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-pvw="${p.id}"${pVw(p)?" checked":""}> <span><strong>Diritti da visualizzatore</strong> · vede tutti gli enti, i veri motivi delle assenze e le ore di tutti</span></label>`}
       ${me||ro?"":`<label class="chk wide"><input type="checkbox" data-pedp="${p.id}"${p.edp?" checked":""}> <span><strong>Modifica tutte le persone</strong> · in Impostazioni vede e modifica le persone di tutti gli enti</span></label><label class="chk wide"><input type="checkbox" data-fe="${p.id}"${p.fe?" checked":""}> <span><strong>Modifica giorni festivi</strong> · può aggiungere e togliere i festivi (valgono per tutti)</span></label><label class="chk wide"><input type="checkbox" data-phr="${p.id}"${p.hr?" checked":""}> <span><strong>HR</strong> · vede lo stato dei piani ferie di tutti gli enti e ne imposta i parametri</span></label><label class="chk wide"><input type="checkbox" data-pcom="${p.id}"${p.com?" checked":""}> <span><strong>Comunicazioni</strong> · può inserire comunicazioni nella scheda Avvisi e vederne lo stato di lettura</span></label><label class="chk wide"><input type="checkbox" data-pctl="${p.id}"${p.ctl?" checked":""}> <span><strong>Check</strong> · può ricevere la notifica "piano ferie non rispettato" (i destinatari si scelgono in HR → Parametri)</span></label>`}
       ${planOnly()?"":`<label class="chk wide pianf"><input type="checkbox" id="ppi${p.id}" data-pian="${p.id}"${p.pian?" checked":""}> <span><strong>Pianificatore</strong> · vede Turni (Regole, Giro turni, Genera turni) e Impostazioni solo degli enti scelti</span></label>${p.pian?`<div class="chips"><span class="cl">Pianifica</span>${S.reparti.map(r=>`<label class="chip"><input type="checkbox" id="ppr${p.id}_${r.id}" data-ppr="${p.id}" value="${r.id}"${(pianOf(p)||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>`:""}`}
+      ${planOnly()||!areaOf(p)?"":`<div class="chips"><span class="cl">Gestisce l'area ${esc(areaOf(p).name)}</span><label class="chip"><input type="checkbox" id="paa${p.id}" data-aap="${p.id}"${p.aAp?" checked":""}>Approva richieste</label><label class="chip"><input type="checkbox" id="pap${p.id}" data-apl="${p.id}"${p.aPl?" checked":""}>Pianifica turni</label></div>`}
       ${lvl(p)>1||(p.reps||[]).length?`<div class="chips"><span class="cl">Responsabile anche di</span>${RP().filter(r=>r.id!==p.rep).map(r=>`<label class="chip"><input type="checkbox" id="ps${p.id}_${r.id}" data-seg="${p.id}" value="${r.id}"${(p.reps||[]).includes(r.id)?" checked":""}>${r.name}</label>`).join("")||'<span class="muted">—</span>'}</div>`:""}
       <div class="chips"><span class="cl">Può vedere</span>${RP().map(r=>`<label class="chip"><input type="checkbox" id="pv${p.id}_${r.id}" data-see="${p.id}" value="${r.id}"${seeOf(p).includes(r.id)?" checked":""}>${r.name}</label>`).join("")}</div>
       ${pgHtml(p)}
@@ -2483,6 +2495,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
  $("ppl").querySelectorAll("[data-fe]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.fe);if(c.checked)p.fe=true;else delete p.fe;save();toast(c.checked?p.name+" può modificare i festivi":"Permesso festivi tolto")});
  $("ppl").querySelectorAll("[data-pian]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.pian);p.pian=c.checked;if(c.checked&&!(p.pianR||[]).length)p.pianR=p.rep?[p.rep]:[(S.reparti[0]||{}).id];save();fillWho();toast(c.checked?p.name+" ora è pianificatore":"Funzione pianificatore tolta a "+p.name);render()});
     $("ppl").querySelectorAll("[data-ppr]").forEach(c=>c.onchange=()=>{const p=person(+c.dataset.ppr),v=+c.value;let a=(pianOf(p)||[]).filter(x=>x!==v);if(c.checked)a.push(v);if(!a.length){c.checked=true;return toast("Lascia almeno un ente")}p.pianR=a;save();toast("Enti pianificati aggiornati")});
+    $("ppl").querySelectorAll("[data-aap],[data-apl]").forEach(c=>c.onchange=()=>{const ap=!!c.dataset.aap,p=person(+(c.dataset.aap||c.dataset.apl)),k=ap?"aAp":"aPl",an=(areaOf(p)||{}).name||"";if(c.checked)p[k]=true;else delete p[k];save();toast(c.checked?p.name+(ap?" approva le richieste":" pianifica i turni")+" dell'area "+an:(ap?"Approvazione":"Pianificazione")+" dell'area "+an+" tolta a "+p.name)});
     $("ppl").querySelectorAll("[data-sw]").forEach(c=>c.onchange=()=>{person(+c.dataset.sw).sw=c.checked;save();toast(c.checked?"Smart working abilitato":"Smart working disabilitato")});
     $("ppl").querySelectorAll("[data-chd]").forEach(x=>x.onchange=()=>{window._chd=window._chd||{};window._chd[+x.dataset.chd]=x.value||todayIso;render()});
     $("ppl").querySelectorAll("[data-chc]").forEach(()=>{});
@@ -2706,6 +2719,7 @@ function rulRender(){
   const rep=reps.find(r=>r.id===RUL.rep);
   h=`<label style="max-width:380px;margin-bottom:10px">Ente o reparto<select id="rrep">${reps.map(r=>`<option value="${r.id}"${r.id===RUL.rep?" selected":""}>${esc(r.name)}</option>`).join("")}</select></label>`+rulTfHtml(rep);
   box.innerHTML=h;$("rulsave").innerHTML="";
+  if(!repEdit(rep)){box.insertAdjacentHTML("afterbegin",'<p class="warn">Sola lettura: le regole valgono per tutto l\'ente.</p>');box.querySelectorAll("input,button").forEach(e=>{if(e.id!=="rsm")e.disabled=true})}
 }
 function rulTfChange(t){
  const rep=S.reparti.find(r=>r.id===RUL.rep);if(!rep||isAutoRep(rep))return;
@@ -2743,7 +2757,7 @@ async function tfExit(){
 const render0=render;
 render=function(){render0();try{tfAfter()}catch(e){console.error(e)}};
 function tfAfter(){
- if((tab==="imp"&&!canImp())||(tab==="turni"&&!canSet())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab())){tab="persone";return render()}
+ if((tab==="imp"&&!canImp())||(tab==="turni"&&!canTurni())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab())){tab="persone";return render()}
  $("bdgt").hidden=true;
  tfConfDraw();
  if(tab==="turni"&&$("acrul").open)rulRender();
@@ -2803,7 +2817,7 @@ function impMatch(op,ppl){const u=impNorm(op).replace(/[^A-Z ]/g," ").trim().spl
  const sur=u.reduce((a,b)=>b.length>a.length?b:a),ini=u.find(x=>x!==sur&&x.length<=2)||"";
  const c=ppl.filter(p=>{const t=impNorm(p.name).split(" ");return t.includes(sur)&&(!ini||t.some(x=>x!==sur&&x.startsWith(ini[0])))});return c.length===1?c[0]:null}
 const impDim=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
-const impCan=p=>!ro&&inGrid(p)&&(!me||isAppr(p.id)||dirOver(p.id)||(planR()||[]).includes(p.rep)||p.id===me&&lvl(p)>=2);
+const impCan=p=>!ro&&inGrid(p)&&(!me||isPlan(p.id)||dirOver(p.id)||(planR()||[]).includes(p.rep)||p.id===me&&lvl(p)>=2);
 let IMPD=null;
 function impBox(){const b=$("impb");if(!b||b.dataset.ok)return;b.dataset.ok=1;
  b.innerHTML=`<p class="muted" style="margin-top:0">Riporta in <b>Persone</b> i turni di un mese letti da un file. Scegli il tipo di file, il mese e il file: prima di applicare vedi l'anteprima.</p>
