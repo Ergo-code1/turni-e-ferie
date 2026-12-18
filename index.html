@@ -491,7 +491,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.24.1",APP_REV_DATE="18/12/2026";
+const APP_REV="16.24.2",APP_REV_DATE="18/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={MBO:"Mattina Bosch",PBO:"Pomeriggio Bosch",NBO:"Notte Bosch",SMM:"Semi automatico mattina",SMP:"Semi automatico pomeriggio",SMN:"Semi automatico notte",CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -1945,9 +1945,10 @@ function pfeRender(){if(pfeY==null)pfeY=pfeY0();const Y=pfeY,x=me?person(me):nul
  $("pfet").textContent=mine?"Pianificazione ferie "+Y+" da inviare in approvazione al responsabile":"Piani ferie "+Y;
  // persone ed enti
  const V=pfeSee(),R0=[...new Set(V.map(q=>q.rep))].map(id=>S.reparti.find(r=>r.id===id)).filter(Boolean);
- if(pfeOn)pfeOn=pfeOn.filter(id=>R0.some(r=>r.id===id));if(pfeOn&&!pfeOn.length)pfeOn=null;const on=id=>!pfeOn||pfeOn.includes(id);
- $("pfer").innerHTML=R0.length>1?`<span class="cl muted" style="font-size:12px;font-weight:600">Enti da mostrare</span>${R0.map(r=>`<label class="chip"><input type="checkbox" data-pr="${r.id}"${on(r.id)?" checked":""}>${pfeE(r.name)}</label>`).join("")}`:"";
- $("pfer").querySelectorAll("[data-pr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.pr;let a=pfeOn?[...pfeOn]:R0.map(r=>r.id);a=a.filter(v=>v!==id);if(c.checked)a.push(id);if(!a.length){c.checked=true;return toast("Lascia almeno un ente selezionato")}pfeOn=a.length===R0.length?null:a;render()});
+ if(pfeOn&&pfeOn.length){pfeOn=pfeOn.filter(id=>R0.some(r=>r.id===id));if(!pfeOn.length)pfeOn=null}const on=id=>!pfeOn||pfeOn.includes(id);
+ $("pfer").innerHTML=R0.length>1?`<span class="cl muted" style="font-size:12px;font-weight:600">Enti da mostrare</span><button class="ghost" id="pferall" style="padding:2px 10px;font-size:12px"${!pfeOn?" disabled":""}>Metti tutto</button><button class="ghost" id="pfernone" style="padding:2px 10px;font-size:12px"${pfeOn&&!pfeOn.length?" disabled":""}>Togli tutto</button>${R0.map(r=>`<label class="chip"><input type="checkbox" data-pr="${r.id}"${on(r.id)?" checked":""}>${pfeE(r.name)}</label>`).join("")}`:"";
+ $("pfer").querySelectorAll("[data-pr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.pr;let a=pfeOn?[...pfeOn]:R0.map(r=>r.id);a=a.filter(v=>v!==id);if(c.checked)a.push(id);pfeOn=a.length===R0.length?null:a;render()});
+ if($("pferall")){$("pferall").onclick=()=>{pfeOn=null;render()};$("pfernone").onclick=()=>{pfeOn=[];render()}}
  // griglia: stesso aspetto di Persone, tutto l'anno
  const days=[],mons=[];for(let m=0;m<12;m++){const n=new Date(Y,m+1,0).getDate();mons.push([m,n]);for(let d=1;d<=n;d++){const k=iso(Y,m,d);if(k>=APP0)days.push(k)}}
  const MM=mons.map(([m,n])=>[m,days.filter(k=>+k.slice(5,7)===m+1).length]).filter(a=>a[1]);
