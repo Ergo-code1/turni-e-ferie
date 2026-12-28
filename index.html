@@ -491,7 +491,7 @@ ul.ot .on .opl li{display:flex;flex-direction:row;align-items:baseline;justify-c
 // null = Firebase non usato: l'app ripiega su Python+SQLite (/api/tf/state) e poi su localStorage. Vedi firebase/README.md.
 const FIREBASE_CONFIG={apiKey:"AIzaSyCcTE9ycU-ZP0E6UOcdiP9m0tzWIbVs6Rk",authDomain:"gestione-turni-e-ferie.firebaseapp.com",projectId:"gestione-turni-e-ferie",storageBucket:"gestione-turni-e-ferie.firebasestorage.app",messagingSenderId:"1077126115569",appId:"1:1077126115569:web:bdede1df6039a85319b950"};
 // Versione dell'app (es. 15.0.1): aggiornare APP_REV qui e "ver" in version.json con lo stesso valore
-const APP_REV="16.24.2",APP_REV_DATE="18/12/2026";
+const APP_REV="16.25.0",APP_REV_DATE="28/12/2026";
 const vcmp=(a,b)=>{const x=String(a).split(".").map(Number),y=String(b).split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 const PROF0={none:"Nessun piano turni"};const PROF={giornata:"Giornata",giornataSV:"Giornata stabilimento SV",standard:"Turno standard",dn:"Diurni a giornata + notti",dnw:"Diurni a giornata + notti + weekend"};
 const LAB={MBO:"Mattina Bosch",PBO:"Pomeriggio Bosch",NBO:"Notte Bosch",SMM:"Semi automatico mattina",SMP:"Semi automatico pomeriggio",SMN:"Semi automatico notte",CU:"Chiusure",AS:"Assenza giustificata",MSV:"Mattina a Settimo Vittone",PSV:"Pomeriggio a Settimo Vittone",BD:"Badge dimenticato",CM:"Congedo matrimoniale",SV:"Giornata stabilimento SV",CO:"Corso",TR:"Trasferta",M:"Mattina",P:"Pomeriggio",N:"Notte",G:"Giornata",R:"Riposo",RC:"Riposo compensativo",MA:"Mutua",L:"104",F:"Ferie",SW:"Smart working",DS:"Donazione sangue"};
@@ -564,7 +564,8 @@ const TFD={cid:Math.random().toString(36).slice(2),kind:"local",pc:false,ready:f
 const tfLabel=()=>({firebase:"Dati su Firebase",python:"Dati sul server locale (turniferie.db)",local:"Dati salvati in questo browser"})[TFD.kind]+(TFD.err?" · "+TFD.err:(TFD.dirty&&TFD.kind!=="local")?" · salvataggio in corso":"");
 function tfStatus(){const e=document.getElementById("dsub");if(e)e.textContent=tfLabel()}
 function mSaveCfg(){if(TFD.fb)TFD.fb.db.doc(MCFGD).set(MCFG).catch(e=>toast("Impostazione non salvata: "+(e.code||e.message)));save();toast("Salvato")}
-const save=()=>{try{nbDiff()}catch(e){console.warn("notifiche",e)}clrPC();if(typeof fixCodes==="function")fixCodes(true);if(FBM&&LOGGED==="a"&&S.admOk&&!FBS&&fbPending())setTimeout(()=>fbSync(),1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(TFD.kind!=="local")tfQueue()};
+let DVER=0; // cresce a ogni modifica o arrivo di dati: serve a non ridisegnare una scheda gia' pronta
+const save=()=>{DVER++;try{nbDiff()}catch(e){console.warn("notifiche",e)}clrPC();if(typeof fixCodes==="function")fixCodes(true);if(FBM&&LOGGED==="a"&&S.admOk&&!FBS&&fbPending())setTimeout(()=>fbSync(),1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(TFD.kind!=="local")tfQueue()};
 function tfQueue(){TFD.dirty=true;TFD.err="";tfStatus();if(!TFD.ready){TFD.pend=true;return}clearTimeout(TFD.timer);TFD.timer=setTimeout(tfFlush,500)}
 // Riepilogo turni per Ergo Plan: un documento per reparto (ergoplan/rep_<id>) con i turni già calcolati dei reparti
 // di ingegneria e manutenzione, da 7 giorni fa a 6 mesi avanti. Lo scrive, al salvataggio, l'admin o un responsabile
@@ -781,8 +782,8 @@ const qOf=d=>{const y=+String(d||"").slice(0,4),m=+String(d||"").slice(5,7)||1;r
 // Finestra caricata all'avvio: trimestri da 1 mese prima a 6 mesi avanti; 0 = richieste senza data
 const winQ=()=>{const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()-1,1),b=new Date(n.getFullYear(),n.getMonth()+6,1),qs=[0];for(let d=new Date(a.getFullYear(),Math.floor(a.getMonth()/3)*3,1);d<=b;d.setMonth(d.getMonth()+3))qs.push(d.getFullYear()*10+Math.floor(d.getMonth()/3)+1);return qs};
 let WQ=winQ(),OUTA=new Set();
-// Griglia Persone: 1 mese prima + mese scelto + 6 dopo; GX.b/GX.a = mesi aggiunti con −1/+1 (massimo 12 in tutto)
-const GX={b:0,a:0},GMAX=12,gMons=()=>{const n=8+GX.b+GX.a,s0=cur.m-1-GX.b,out=[];for(let k=0;k<n;k++){const t=s0+k,yy=cur.y+Math.floor(t/12),mm=((t%12)+12)%12;if(!beforeApp(yy,mm))out.push([yy,mm])}return out};
+// Griglia Persone: 1 mese prima + mese scelto + 1 dopo (16.25.0, prima erano 6 dopo); GX.b/GX.a = mesi aggiunti con −1/+1 (massimo 12 in tutto)
+const GX={b:0,a:0},GMAX=12,gMons=()=>{const n=3+GX.b+GX.a,s0=cur.m-1-GX.b,out=[];for(let k=0;k<n;k++){const t=s0+k,yy=cur.y+Math.floor(t/12),mm=((t%12)+12)%12;if(!beforeApp(yy,mm))out.push([yy,mm])}return out};
 const outOf=(st,y)=>{const a=arcOf(st,y);a.reqs=a.reqs.filter(r=>!WQ.includes(qOf(ymOf(r.days&&r.days[0]))));a.ov=Object.fromEntries(Object.entries(a.ov).filter(([k])=>!WQ.includes(qOf(k.slice(k.indexOf("|")+1)))));return a};
 const FPth=f=>new firebase.firestore.FieldPath(...f);
 const MCOL="motivi",MCFGD="motivi_cfg/c",OVRIS=["MA","L","F","DS","CM"];let MCFG={ris:["F","L","DS"],vmot:[],pmot:[]};
@@ -946,7 +947,7 @@ let FBA=0;
 function fbApplySoon(){if(!TFD.live)return;clearTimeout(FBA);FBA=setTimeout(fbApply,120)}
 function fbApply(){if(!TFD.live)return;if(TFD.dirty||TFD.busy){TFD.needApply=true;return}TFD.needApply=false;
  const st=fbAssemble();if(!Array.isArray(st.reparti)||!Array.isArray(st.people))return;
- TFD.sig=fbSigOf(st);S=st;OUTA=new Set(Object.keys(OUT));const mg=normS();nbReset();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ TFD.sig=fbSigOf(st);S=st;DVER++;OUTA=new Set(Object.keys(OUT));const mg=normS();nbReset();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  const nr=fbReps();if(JSON.stringify(nr)!==JSON.stringify(TFD.reps)){TFD.reps=nr;FBL.an.off();Object.keys(C.an).forEach(i=>delete C.an[i]);Object.keys(OUT).forEach(y=>delete OUT[y]);FBL.an=fbListenAn(C.an,nr);FBL.an.ready.then(fbApplySoon)}
  if(LOGGED&&!validKey(LOGGED)){doLogout();return}
  fillWho();render();if(mg)save()}
@@ -992,7 +993,7 @@ async function tfBoot(){
   catch(e){if(e&&e.code==="tf-stuck")return;if(k==="firebase"&&TFD.fb&&TFD.fb.auth.currentUser&&e&&e.code==="tf-migrate"){const c=$("lgc");c.hidden=false;c.innerHTML=`<div class="box"><strong>Aggiornamento in corso</strong><span class="muted">I dati vanno aggiornati alla nuova versione: l'amministratore deve aprire l'app una volta. Riprova tra poco.</span><button id="lgout">Esci</button></div>`;$("lgout").onclick=()=>TFD.fb.auth.signOut().finally(()=>location.reload());return}
   if(k==="firebase"&&TFD.fb&&TFD.fb.auth.currentUser&&e&&e.code==="permission-denied"){const c=$("lgc");c.hidden=false;c.innerHTML=`<div class="box"><strong>Accesso non ancora attivo</strong><span class="muted">Il tuo utente non è ancora abilitato ai dati. Chiedi all'amministratore di attivare gli accessi.</span><button id="lgout">Esci</button></div>`;$("lgout").onclick=()=>TFD.fb.auth.signOut().finally(()=>location.reload());return}errs.push((k==="firebase"?"Firebase":"server locale")+": "+(e&&e.message||e));ovlOff()}
  }
- if(remote&&Array.isArray(remote.versions)&&Array.isArray(remote.reparti)&&Array.isArray(remote.people)){S=remote;const mg=normS();nbReset();TFD.pend=!!mg;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}fillWho()}
+ if(remote&&Array.isArray(remote.versions)&&Array.isArray(remote.reparti)&&Array.isArray(remote.people)){S=remote;DVER++;const mg=normS();nbReset();TFD.pend=!!mg;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}fillWho()}
  else if(TFD.kind!=="local")TFD.pend=true;
  TFD.ready=true;
  if(errs.length){TFD.err="ripiego su "+({firebase:"Firebase",python:"server locale",local:"questo browser"})[TFD.kind]+" ("+errs.join("; ")+")";toast("Dati: "+TFD.err)}
@@ -1062,7 +1063,10 @@ function ruleHit(p,day,s){const rs=p.rules;if(!rs||!rs.length)return null;const 
  for(const r of rs){if(r.dow!==dow||(r.from&&day<r.from)||(r.to&&day>r.to))continue;if(!r.always&&s==="R")continue;if(r.every>1){const k=Math.round((D(monday(day))-D(monday(r.from||"2026-01-05")))/6048e5);if(((k%r.every)+r.every)%r.every)continue}return r}return null}
 function applyRules(p,day,s){const r=ruleHit(p,day,s);return r?r.code:s}
 let RCMA=null,RCMAr=null;const rcmaL=()=>{if(!RCMA||RCMAr!==S.reqs){RCMAr=S.reqs;RCMA=(S.reqs||[]).filter(r=>r.st==="ok"&&(r.tipo==="RC"||r.tipo==="MA"))}return RCMA};
-const P0C=new Map();const clrPC=()=>{P0C.clear();RCMA=null};
+// Richieste divise per persona (16.25.0): si rifa' se l'elenco cambia; giorni e stato si leggono sempre dalla richiesta
+let RQP=null,RQPr=null,RQPn=-1;const reqsOf=pid=>{if(!RQP||RQPr!==S.reqs||RQPn!==S.reqs.length){RQPr=S.reqs;RQPn=S.reqs.length;RQP=new Map();for(const r of S.reqs){const a=RQP.get(r.pid);if(a)a.push(r);else RQP.set(r.pid,[r])}}return RQP.get(pid)||[]};
+const rcmaOf=pid=>{const L=rcmaL();if(!L.by){L.by=new Map();for(const r of L){const a=L.by.get(r.pid);if(a)a.push(r);else L.by.set(r.pid,[r])}}return L.by.get(pid)};
+const P0C=new Map(),GTC=new Map();const clrPC=()=>{P0C.clear();GTC.clear();RCMA=null;RQP=null};
 function plan0(p,day){const ck=p.id+"|"+day;let v=P0C.get(ck);if(v===undefined){v=plan0x(p,day);P0C.set(ck,v)}return v}
 function plan0x(p,day){const s0=plan0b(p,day);return (profAt(p,day)==="none"||!p.rep||(p.in&&day<p.in)||S.fest.includes(day))?s0:applyRules(p,day,s0)}
 function pgAt(p,day){const a=p.pg;if(!a||!a.length)return null;let r=null;for(const g of a)if(g.from<=day&&(!g.to||day<=g.to)&&(!r||g.from>r.from))r=g;return r}
@@ -1107,7 +1111,7 @@ function rcDay(p,day){
 }
 function plan(p,day){return rcDay(p,day)?"R":plan0(p,day)}
 const hOf=k=>S.hist&&S.hist[k];
-const shift=(p,day)=>{if(day<APP0)return "";const k=p.id+"|"+day;let o=S.ov[k]||hOf(k);if(!o){const L=rcmaL();if(L.length){const r=L.find(r=>r.pid===p.id&&r.days.includes(day));if(r)o=r.tipo}}return o==="RC"?"R":o||plan(p,day)}
+const shift=(p,day)=>{if(day<APP0)return "";const k=p.id+"|"+day;let o=S.ov[k]||hOf(k);if(!o){const L=rcmaOf(p.id);if(L){const r=L.find(r=>r.days.includes(day));if(r)o=r.tipo}}return o==="RC"?"R":o||plan(p,day)}
 // Niente effetti sul passato: prima di una modifica alla pianificazione (giro, profilo, regole) salva in S.hist
 // i turni dei giorni passati (da inizio anno precedente a ieri) che la modifica cambierebbe
 // Annulla: prima di ogni modifica su una sola persona salvo com'era (piano, giro, regole, cambi, storico dei giorni passati)
@@ -1122,8 +1126,8 @@ function freezePast(ppl,fn){if(ppl.length===1&&ppl[0])snapP(ppl[0]);const T=toda
   fn();clrPC();let n=0;
   for(const [k,v] of old){const i=k.indexOf("|"),p=person(+k.slice(0,i));if(!p)continue;const d=k.slice(i+1);if((rcDay(p,d)?"RC":plan0(p,d))!==v){S.hist[k]=v;n++}}
   clrPC();return n};
-function conflicts(pid,days){const out=[],rp=person(pid).rep;if(!rp)return out;for(const d of days){const who=S.people.filter(p=>p.id!==pid&&p.rep===rp&&S.reqs.some(r=>r.pid===p.id&&r.st==="ok"&&r.days.includes(d))).map(p=>p.name.split(" ")[0]);if(who.length)out.push(fmt(d)+": "+who.join(", "))}return out}
-const reqOf=(pid,day)=>S.reqs.find(r=>r.pid===pid&&r.days.includes(day)&&r.st!=="no");
+function conflicts(pid,days){const out=[],rp=person(pid).rep;if(!rp)return out;for(const d of days){const who=S.people.filter(p=>p.id!==pid&&p.rep===rp&&reqsOf(p.id).some(r=>r.st==="ok"&&r.days.includes(d))).map(p=>p.name.split(" ")[0]);if(who.length)out.push(fmt(d)+": "+who.join(", "))}return out}
+const reqOf=(pid,day)=>reqsOf(pid).find(r=>r.days.includes(day)&&r.st!=="no");
 const absent=(p,day)=>{const s=shift(p,day),r=reqOf(p.id,day);return ["MA","L","F","DS","CO","TR","CM","AS"].includes(s)||(r&&r.st==="ok"&&(r.tipo==="DS"||r.tipo==="CO"||r.tipo==="TR"||(["F","L","A"].includes(r.tipo)&&r.h===8)))};
 const FMTF=new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"short"}),FMTC=new Map();
 const fmt=d=>{let v=FMTC.get(d);if(v===undefined){v=FMTF.format(D(d));FMTC.set(d,v)}return v};
@@ -1432,7 +1436,7 @@ function confirm2(b,fn){if(b.dataset.c){fn()}else{b.dataset.c=1;const t=b.textCo
 $("who").onchange=e=>{const v=e.target.value;me=v[0]==="p"?+v.slice(1):0;ro=v[0]==="v"?+v.slice(1):false;sel=[];MSEL.clear();MON=false;if(TFD.live&&TFD.kind==="firebase")fbApply();if((tab==="imp"&&!canImp())||(tab==="turni"&&!canTurni())||(tab==="hr"&&!hrTab())||(tab==="pfe"&&!pfeTab())||(tab==="org"&&!orgTab())||(tab==="com"&&!comTab()))tab="persone";closeSheet();render()};
 $("prev").onclick=()=>{if(!beforeApp(cur.y,cur.m)&&beforeApp(cur.y+(cur.m===0?-1:0),(cur.m+11)%12))return toast("L'app parte da ottobre "+APP0Y);GX.a=GX.b=0;cur.m--;if(cur.m<0){cur.m=11;cur.y--}if(!me)closeSheet();render()};
 $("next").onclick=()=>{GX.a=GX.b=0;cur.m++;if(cur.m>11){cur.m=0;cur.y++}if(!me)closeSheet();render()};
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==="ore"||tab==="mese"||tab==="pfe")repsOn();closeSheet();render()});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==="ore"||tab==="mese"||tab==="pfe")repsOn();closeSheet();SOFT=true;try{render()}finally{SOFT=false}});
 
 // ===== Notifiche push e comunicazioni =====
 // Raccolte: NC.coda (eventi da inviare, li legge la Cloud Function), NC.tok/{uid} {pid,t:[token]}, NC.com (comunicazioni)
@@ -1884,23 +1888,46 @@ function mSheet(){
 $("mtog").onclick=()=>{MON=!MON;MSEL.clear();closeSheet();mBar();mPaint()};
 $("mclr").onclick=()=>{MSEL.clear();closeSheet();mBar();mPaint()};
 $("mgo").onclick=()=>{if(MSEL.size)mSheet()};
+// ===== Disegno leggero (16.25.0) =====
+// lazyDraw: disegna subito cio' che e' sullo schermo, il resto quando sta per comparire. it=[elemento,funzione che lo riempie]
+const LZO={};
+function lazyDraw(key,it,bg){if(LZO[key]){LZO[key].disconnect();delete LZO[key]}
+  if(!("IntersectionObserver" in window)){it.forEach(x=>x[1](x[0]));return}
+  const H=window.innerHeight||800,pos=it.map(x=>x[0].getBoundingClientRect()),now=[],late=new Map();
+  it.forEach((x,i)=>{if(pos[i].top<H+150&&pos[i].bottom>-150)now.push(x);else late.set(x[0],x[1])});
+  now.forEach(x=>x[1](x[0]));if(!late.size)return;
+  const ob=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&late.has(e.target)){const f=late.get(e.target);late.delete(e.target);ob.unobserve(e.target);f(e.target)}if(!late.size)ob.disconnect()},{rootMargin:"700px 0px"});
+  late.forEach((f,el)=>ob.observe(el));LZO[key]=ob;
+  // Anno: i mesi hanno altezze diverse; si completano dall'alto poco alla volta, cosi' su iPhone la pagina non salta risalendo
+  if(bg){const nx=()=>{if(LZO[key]!==ob||!late.size)return;if(tab===bg){const [el,f]=late.entries().next().value;late.delete(el);ob.unobserve(el);f(el)}setTimeout(nx,120)};setTimeout(nx,250)}}
+const lazyRow=(tr,h)=>{tr.removeAttribute("data-lz");tr.lastElementChild.remove();tr.insertAdjacentHTML("beforeend",h)};
+const lazyTd=n=>`<td colspan="${n}"></td>`;
+// Scheda gia' disegnata con gli stessi dati e le stesse scelte: toccando la linguetta si rimostra com'era
+let SOFT=false,GSL=0;const DRAWN={};
+const drawSig=t=>JSON.stringify([DVER,LOGGED,me,ro,repF,SORT,todayIso,TFD.reps||0,t==="persone"?[cur,GX,grSel,gQ,sel,GRI]:t==="mese"?[cur,yrSel]:[oy,(()=>{try{return localStorage.getItem("tf-orereps")}catch(e){return ""}})()]]);
+const sameDraw=t=>SOFT&&DRAWN[t]===drawSig(t);
+// Piu' enti toccati di fila: si ridisegna una volta sola
+let RSOON=0;const renderSoon=()=>{const t=tab;clearTimeout(RSOON);RSOON=setTimeout(()=>{if(tab===t)render()},200)};
+// Totali per ente e giorno contati una volta per tutte le righe
+function gtotR(rep,grp,k,day){const c=rep+"|"+day;let T=GTC.get(c);if(!T){T={};for(const p of grp)if(!absent(p,day)){const x=shift(p,day);T[x]=(T[x]||0)+1}GTC.set(c,T)}
+  return (T[k]||0)+(k==="SV"?(T.MSV||0)+(T.PSV||0):0)+("MPN".includes(k)?(T["SM"+k]||0)+(T[k+"BO"]||0):0)}
+let CFS=new Set(); // caselle con conflitti di regole, da segnare anche nelle righe disegnate dopo
 let GPATCH=null,gRef=null,gChk=null;const GDO=new Set(); // gRef: data scelta per la vista del giro per persona
 // Mese sempre visibile nella colonna Persona: quello del primo giorno visibile a sinistra
-function gMon(){const g=$("grid"),el=$("gmon");if(!g||!el)return;const sc=g.parentElement,nm=g.querySelector("th.name"),x=sc.scrollLeft+(nm?nm.offsetWidth:0)+2;
+function gMon(){const g=$("grid"),el=$("gmon");if(!g||!el)return;const sc=g.parentElement;if(tab==="persone")GSL=sc.scrollLeft;const nm=g.querySelector("th.name"),x=sc.scrollLeft+(nm?nm.offsetWidth:0)+2;
  let d=null;for(const th of g.querySelectorAll("th[data-hd]")){d=th.dataset.hd;if(th.offsetLeft+th.offsetWidth>x)break}
  if(d){const t=D(d).toLocaleDateString("it-IT",{month:"long"})+"\n"+d.slice(0,4);if(el.textContent!==t)el.textContent=t}}
 const gms=day=>day.endsWith("-01")?" ms":"";
 function gcell(p,day){const c=cellOf(p,day),mine=p.id===me;
   let cls=c.cls+gms(day)+(c.s==="R"&&isWe(day)?" we":"");if(sel.includes(day)&&mine)cls+=" sel";
   cls+=ro?"":me?(mine?(c.r||lvl(p)>=2||(!["R","RC","MA"].includes(c.s))||(c.s==="R"&&!/\bRC\b/.test(c.cls))?" click":""):(isPlan(p.id)||dirOver(p.id))?" click":" lock"):" click";return [cls,c.txt]}
-const gtot=(grp,k,day)=>grp.filter(p=>{const x=shift(p,day);return (x===k||(k==="SV"&&(x==="MSV"||x==="PSV"))||((x==="SM"+k||x===k+"BO")&&"MPN".includes(k)))&&!absent(p,day)}).length;
 // Aggiorna solo le celle toccate (persona, giorni vicini) e i totali del suo reparto, senza ridisegnare tutta la griglia
 function gridPatch({pid,days}){const p=person(pid),g=$("grid");if(!p||!g)return;
   const ds=[...new Set(days.flatMap(d=>[-3,-2,-1,0,1,2,3].map(k=>add(d,k))))];
   const V=vis(),grp=V.filter(q=>q.rep===p.rep),hdr=g.rows[1];
-  for(const day of ds){const td=g.querySelector(`td[data-p="${pid}"][data-d="${day}"]`);if(!td)continue;
-    const [cls,txt]=gcell(p,day);td.className=cls;td.textContent=txt;td.removeAttribute("title");
-    const ix=td.cellIndex;g.querySelectorAll(`tr.tot[data-r="${p.rep}"]`).forEach(tr=>{const c=gtot(grp,tr.dataset.k,day),cell=tr.cells[ix];if(cell){cell.className=(c?tr.dataset.k:"")+gms(day);cell.textContent=c||""}})}
+  for(const day of ds){const th=hdr&&hdr.querySelector(`th[data-hd="${day}"]`);if(!th)continue;const td=g.querySelector(`td[data-p="${pid}"][data-d="${day}"]`);
+    if(td){const [cls,txt]=gcell(p,day);td.className=cls;td.textContent=txt;td.removeAttribute("title")}
+    const ix=th.cellIndex+1;g.querySelectorAll(`tr.tot[data-r="${p.rep}"]:not([data-lz])`).forEach(tr=>{const c=gtotR(p.rep,grp,tr.dataset.k,day),cell=tr.cells[ix];if(cell){cell.className=(c?tr.dataset.k:"")+gms(day);cell.textContent=c||""}})}
 }
 // Una tantum: estende al 2027 il giro della Manutenzione in continuità con novembre e dicembre 2026
 function mig2027(){if(S.g2027)return false;const rp=S.reparti.find(x=>/manutenz/i.test(x.name));S.g2027=1;if(!rp)return true;
@@ -1947,23 +1974,24 @@ function pfeRender(){if(pfeY==null)pfeY=pfeY0();const Y=pfeY,x=me?person(me):nul
  const V=pfeSee(),R0=[...new Set(V.map(q=>q.rep))].map(id=>S.reparti.find(r=>r.id===id)).filter(Boolean);
  if(pfeOn&&pfeOn.length){pfeOn=pfeOn.filter(id=>R0.some(r=>r.id===id));if(!pfeOn.length)pfeOn=null}const on=id=>!pfeOn||pfeOn.includes(id);
  $("pfer").innerHTML=R0.length>1?`<span class="cl muted" style="font-size:12px;font-weight:600">Enti da mostrare</span><button class="ghost" id="pferall" style="padding:2px 10px;font-size:12px"${!pfeOn?" disabled":""}>Metti tutto</button><button class="ghost" id="pfernone" style="padding:2px 10px;font-size:12px"${pfeOn&&!pfeOn.length?" disabled":""}>Togli tutto</button>${R0.map(r=>`<label class="chip"><input type="checkbox" data-pr="${r.id}"${on(r.id)?" checked":""}>${pfeE(r.name)}</label>`).join("")}`:"";
- $("pfer").querySelectorAll("[data-pr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.pr;let a=pfeOn?[...pfeOn]:R0.map(r=>r.id);a=a.filter(v=>v!==id);if(c.checked)a.push(id);pfeOn=a.length===R0.length?null:a;render()});
+ $("pfer").querySelectorAll("[data-pr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.pr;let a=pfeOn?[...pfeOn]:R0.map(r=>r.id);a=a.filter(v=>v!==id);if(c.checked)a.push(id);pfeOn=a.length===R0.length?null:a;renderSoon()});
  if($("pferall")){$("pferall").onclick=()=>{pfeOn=null;render()};$("pfernone").onclick=()=>{pfeOn=[];render()}}
  // griglia: stesso aspetto di Persone, tutto l'anno
  const days=[],mons=[];for(let m=0;m<12;m++){const n=new Date(Y,m+1,0).getDate();mons.push([m,n]);for(let d=1;d<=n;d++){const k=iso(Y,m,d);if(k>=APP0)days.push(k)}}
  const MM=mons.map(([m,n])=>[m,days.filter(k=>+k.slice(5,7)===m+1).length]).filter(a=>a[1]);
  let h='<tr><th class="name" rowspan="2">Persona</th>'+MM.map(([m,n])=>`<th class="mh ms" colspan="${n}"><div style="display:flex;align-items:center;gap:8px"><span>${new Date(Y,m,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"})}</span></div></th>`).join("")+"</tr><tr>";
- for(const k of days){const w=D(k).getDay();h+=`<th class="${S.fest.includes(k)?"fest":isChiu(k)?"chiu":w%6===0?"we":""}${gms(k)}">${"DLMMGVS"[w]}<br>${+k.slice(8)}</th>`}h+="</tr>";
- for(const rp of R0.filter(r=>on(r.id))){const grp=sortP(V.filter(q=>q.rep===rp.id));if(!grp.length)continue;
+ for(const k of days){const w=D(k).getDay();h+=`<th class="${S.fest.includes(k)?"fest":isChiu(k)?"chiu":w%6===0?"we":""}${gms(k)}" data-hd="${k}">${"DLMMGVS"[w]}<br>${+k.slice(8)}</th>`}h+="</tr>";
+ const PF=new Map();for(const rp of R0.filter(r=>on(r.id))){const grp=sortP(V.filter(q=>q.rep===rp.id));if(!grp.length)continue;
   h+=`<tr class="rep"><td colspan="${days.length+1}"><span class="repn">${pfeE(rp.name)}</span></td></tr>`;
-  for(const p of grp){const pp=pfeOf(p,Y),pl=pp.st==="a"?[]:pp.d||[],nl=pp.st==="a"?[]:pp.nr||[],my=edit&&p.id===me;
-   const pn=p.name.trim().split(/\s+/),sn=pn.length>1?pn[0]+" "+pn[pn.length-1][0]+".":p.name;
-   h+=`<tr><td class="name" title="${pfeE(p.name)}"><span class="nf">${pfeE(p.name)}</span><span class="ns">${pfeE(sn)}</span></td>`;
+  for(const p of grp){PF.set(String(p.id),()=>{let h="";const pp=pfeOf(p,Y),pl=pp.st==="a"?[]:pp.d||[],nl=pp.st==="a"?[]:pp.nr||[],my=edit&&p.id===me;
    for(const k of days){let cls,txt;if(pl.includes(k)){cls="c PF"+gms(k);txt="F"}else if(nl.includes(k)){cls="c NR"+gms(k);txt="NR"}else{const c=cellOf(p,k);cls=c.cls+gms(k)+(c.s==="R"&&isWe(k)?" we":"");txt=c.txt}
     if(my&&(pl.includes(k)||nl.includes(k)||pfeOkDay(p,k)||pfeNrOk(p,k)))cls+=" pfk";h+=`<td class="${cls}" data-p="${p.id}" data-d="${k}">${txt}</td>`}
-   h+="</tr>"}}
- const sc=$("pfegrid").parentElement,keep=sc.scrollLeft;$("pfegrid").innerHTML=h;sc.scrollLeft=keep;
- if(!keep&&!$("pfegrid").dataset.y0){$("pfegrid").dataset.y0=1;const t=$("pfegrid").querySelector(`td[data-d="${todayIso}"]`);if(t)sc.scrollLeft=Math.max(0,t.offsetLeft-160)}
+    return h});
+   const pn=p.name.trim().split(/\s+/),sn=pn.length>1?pn[0]+" "+pn[pn.length-1][0]+".":p.name;
+   h+=`<tr data-lz="${p.id}"><td class="name" title="${pfeE(p.name)}"><span class="nf">${pfeE(p.name)}</span><span class="ns">${pfeE(sn)}</span></td>`;
+   h+=lazyTd(days.length)+"</tr>"}}
+ const sc=$("pfegrid").parentElement,keep=sc.scrollLeft;$("pfegrid").innerHTML=h;lazyDraw("pfegrid",[...$("pfegrid").querySelectorAll("tr[data-lz]")].map(tr=>[tr,el=>lazyRow(el,PF.get(el.dataset.lz)())]));sc.scrollLeft=keep;
+ if(!keep&&!$("pfegrid").dataset.y0){$("pfegrid").dataset.y0=1;const t=$("pfegrid").querySelector(`th[data-hd="${todayIso}"]`);if(t)sc.scrollLeft=Math.max(0,t.offsetLeft-160)}
  $("pfegrid").onclick=e=>{const td=e.target.closest("td.pfk");if(!td){const c=e.target.closest("td[data-d]");if(c&&+c.dataset.p===me&&pfeOf(person(me),Y).st==="b"){const k=c.dataset.d,x=person(me);toast(fmt(k)+": "+(k<todayIso?"giorno passato":reqOf(me,k)?"c'è già una richiesta in Persone":absent(x,k)?"assenza già segnata":"giorno non selezionabile"))}return}const p=person(+td.dataset.p),k=td.dataset.d,pp=pfeOf(p,Y);if(p.id!==me||pp.st!=="b")return;
   const a=[...(pp.d||[])],n=[...(pp.nr||[])],i=a.indexOf(k),j=n.indexOf(k);
   if(i>=0)a.splice(i,1);else if(j>=0)n.splice(j,1);else if(pfeOkDay(p,k))a.push(k);else if(pfeNrOk(p,k)){n.push(k);toast(fmt(k)+": Non reperibilità")}else return;
@@ -2007,7 +2035,8 @@ function pfeRender(){if(pfeY==null)pfeY=pfeY0();const Y=pfeY,x=me?person(me):nul
 }
 function pfeEnte(Y,R0){const ER=R0.filter(r=>!me||pfResp(r.id).some(z=>z.id===me));$("pfeen").hidden=!ER.length;
  const nm=ids=>(ids||[]).map(person).filter(Boolean).map(z=>pfeE(z.name)).join(", ");
- $("pfeenb").innerHTML=ER.map(r=>{const L=pfPeople(r.id),c=pfOf(r.id,Y),no=(S.pfNo||{})[pfK(r.id,Y)],nv=L.filter(p=>!["v","a"].includes(pfeOf(p,Y).st)),an=c?[]:pfCheck(r.id,Y);
+ $("pfeenb").innerHTML=ER.map(r=>{const L=pfPeople(r.id),c=pfOf(r.id,Y),no=(S.pfNo||{})[pfK(r.id,Y)],nv=L.filter(p=>!["v","a"].includes(pfeOf(p,Y).st)),an=c||nv.length?[]:pfCheck(r.id,Y); // le anomalie servono solo quando tutti i piani sono approvati
+  
   let st;if(c&&c.ap&&c.ap.st==="s")st=`<span class="pfst pfs-i">In approvazione</span> <span class="muted" style="font-size:12px">da ${nm(c.ap.to)} · inviato il ${fmt(c.at)}</span>`;
   else if(c)st=`<span class="pfst pfs-a">Ufficiale</span> <span class="muted" style="font-size:12px">${c.ap&&c.ap.fin?fmt(c.ap.fin)+" · "+pfeE(c.ap.finBy):fmt(c.at)}</span>`;
   else st=`<span class="pfst pfs-b">Da inviare</span> <span class="muted" style="font-size:12px">${L.length-nv.length}/${L.length} piani approvati</span>`;
@@ -2176,7 +2205,8 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
   $("mlabel").textContent=new Date(y,m,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
   $("gtitle").textContent=me?`${lvName(person(me))}${inGrid(person(me))?" · tocca i giorni sulla tua riga per chiedere ferie o permessi":" · senza piano turni"}${approvers(person(me)).length?"":""}${S.people.some(q=>q.id!==me&&isPlan(q.id))?"; tocca la riga di chi gestisci per cambiargli il turno":""}`:ro?"Sola lettura: puoi vedere tutto ma non modificare":"Tocca le celle per la modifica manuale";
 
-  if(tab==="persone"){const gp=GPATCH;GPATCH=null;
+  if(tab==="persone"&&!GPATCH&&sameDraw("persone")&&$("grid").rows.length){const sc=$("grid").parentElement;sc.scrollLeft=GSL;gMon();mBar();mPaint()}
+  else if(tab==="persone"){const gp=GPATCH;GPATCH=null;
     const days=[],mons=[];
     for(const [yy,mm] of gMons()){const nn=new Date(yy,mm+1,0).getDate();mons.push([yy,mm,nn]);for(let d=1;d<=nn;d++)days.push(iso(yy,mm,d))}
     const ms=day=>day.endsWith("-01")?" ms":"";
@@ -2187,12 +2217,13 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     if(!GRI&&me&&TFD.kind==="firebase"&&Array.isArray(TFD.reps)){GRI=true;const sg=segue(person(me)),a=GR0.map(r=>r.id).filter(id=>sg.includes(id));if(a.length&&a.length<GR0.length)grSel=a}if(grSel)grSel=grSel.filter(id=>GR0.some(r=>r.id===id));
     const gOn=id=>!grSel||grSel.includes(id),gq=gQ.trim().toLowerCase();
     $("greps").innerHTML=GR0.length>1?`<span class="cl muted" style="font-size:12px;font-weight:600">Enti da mostrare</span>${GR0.map(r=>`<label class="chip"><input type="checkbox" data-gr="${r.id}"${gOn(r.id)?" checked":""}>${esc(r.name)}</label>`).join("")}${grSel?'<button class="ghost" id="grall">Tutti</button>':""}${grSel&&!grSel.length?"":'<button class="ghost" id="grnone">Togli tutti</button>'}`:"";
-    $("greps").querySelectorAll("[data-gr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.gr;let a=grSel?[...grSel]:GR0.map(r=>r.id);a=a.filter(x=>x!==id);if(c.checked)a.push(id);grSel=a.length===GR0.length?null:a;if(c.checked)repsOn([id]);render()});
+    $("greps").querySelectorAll("[data-gr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.gr;let a=grSel?[...grSel]:GR0.map(r=>r.id);a=a.filter(x=>x!==id);if(c.checked)a.push(id);grSel=a.length===GR0.length?null:a;if(c.checked)repsOn([id]);renderSoon()});
     if($("grnone"))$("grnone").onclick=()=>{grSel=[];render()};
     if($("grall"))$("grall").onclick=()=>{grSel=null;repsOn();render()};
     if($("gfind").value!==gQ)$("gfind").value=gQ;
     const V=VA.filter(p=>(p.id===me||gOn(S.reparti.some(r=>r.id===p.rep)?p.rep:-1))&&(!gq||p.id===me||p.name.toLowerCase().includes(gq)));
     if(gp&&$("grid").rows.length)gridPatch(gp);else{
+    const TG=new Map();
     for(const rp of repsOf(V)){
     const inR=p=>rp.id===-1?!S.reparti.find(r=>r.id===p.rep):p.rep===rp.id,grp=V.filter(inR),grpA=VA.filter(inR);
     h+=`<tr class="rep"><td colspan="${days.length+1}"><span class="repn">${rp.name}</span></td></tr>`;
@@ -2202,19 +2233,19 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
       if(AR.length){const a=capo(p)?null:areaOf(p),k=a?a.id:0;if(k!==lastA){lastA=k;if(a)h+=`<tr class="area"><td colspan="${days.length+1}"><span class="arn" style="--ac:${a.col}">${esc(a.name)}</span></td></tr>`}}
       const mine=p.id===me;
       const pn=p.name.trim().split(/\s+/),sn=pn.length>1?pn[0]+" "+pn[pn.length-1][0]+".":p.name;
-      const pa=areaOf(p);h+=`<tr><td class="name${pa?" har":""}"${pa?` style="--ac:${pa.col}"`:""} title="${p.name}${pa?" · "+esc(pa.name):""} · ${PROF[p.prof]}"><span class="nf">${p.name}</span><span class="ns">${sn}</span></td>`;
-      for(const day of days){const [cls,txt]=gcell(p,day);
-        h+=`<td class="${cls}" data-p="${p.id}" data-d="${day}">${txt}</td>`;
-      }
-      h+="</tr>";
+      const pa=areaOf(p);h+=`<tr data-lz="${p.id}"><td class="name${pa?" har":""}"${pa?` style="--ac:${pa.col}"`:""} title="${p.name}${pa?" · "+esc(pa.name):""} · ${PROF[p.prof]}"><span class="nf">${p.name}</span><span class="ns">${sn}</span></td>`;
+      h+=lazyTd(days.length)+"</tr>";
     }
     (rp.tot!==false?["M","P","G","SV","N"].concat(rp.chiu?["CU"]:[]):[]).forEach((k,i)=>{
-      h+=`<tr class="tot${i?"":" first"}" data-r="${rp.id}" data-k="${k}"><td class="name"><span class="nf">Totale ${LAB[k]}</span><span class="ns">Tot. ${k}</span></td>`;
-      for(const day of days){const c=gtot(grpA,k,day);h+=`<td class="${c?k:""}${ms(day)}">${c||""}</td>`}
-      h+="</tr>";
+      TG.set(String(rp.id),grpA);h+=`<tr data-lz="t" class="tot${i?"":" first"}" data-r="${rp.id}" data-k="${k}"><td class="name"><span class="nf">Totale ${LAB[k]}</span><span class="ns">Tot. ${k}</span></td>`;
+      h+=lazyTd(days.length)+"</tr>";
     });
     }
-    const sc=$("grid").parentElement,keep=sc.scrollLeft;$("grid").innerHTML=h;sc.scrollLeft=keep;sc.onscroll=gMon;gMon();mBar();mPaint();
+    const sc=$("grid").parentElement,keep=sc.scrollLeft;$("grid").innerHTML=h;
+    const fRow=tr=>{const p=person(+tr.dataset.lz);if(!p)return;let x="";for(const day of days){const [cls,txt]=gcell(p,day),k=p.id+"|"+day;x+=`<td class="${cls}${MON&&MSEL.has(k)?" msel":""}${CFS.has(k)?" cf":""}" data-p="${p.id}" data-d="${day}">${txt}</td>`}lazyRow(tr,x)},
+     fTot=tr=>{const k=tr.dataset.k,g=TG.get(tr.dataset.r)||[];let x="";for(const day of days){const c=gtotR(tr.dataset.r,g,k,day);x+=`<td class="${c?k:""}${ms(day)}">${c||""}</td>`}lazyRow(tr,x)};
+    CFS=new Set();lazyDraw("grid",[...$("grid").querySelectorAll("tr[data-lz]")].map(tr=>[tr,tr.dataset.lz==="t"?fTot:fRow]));
+    sc.scrollLeft=keep;sc.onscroll=gMon;gMon();mBar();mPaint();
     $("grid").querySelectorAll("[data-gx]").forEach(bt=>bt.onclick=e=>{e.stopPropagation();const k=bt.dataset.gx,f=$("grid").querySelector("th[data-hd]"),d0=f&&f.dataset.hd;
      if(gMons().length>=GMAX)return;GX[k]++;render();
      if(k==="b"&&d0){const th=$("grid").querySelector(`th[data-hd="${d0}"]`),nm=$("grid").querySelector("th.name");if(th)sc.scrollLeft=Math.max(0,th.offsetLeft-(nm?nm.offsetWidth:0)-4)}})}
@@ -2235,6 +2266,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
       const what=r.tipo==="F"?(r.h===8?"ferie":"permesso"):TIPI[r.tipo].toLowerCase()+(r.note?" · "+r.note:"");
       return `<div class="req"><div class="row" style="justify-content:space-between"><strong>${p.id===me?"Tu":p.name}${p.id===me?"":` <span class="muted">${repName(p.rep)}</span>`}</strong>${lab}</div><div class="muted">${fmt(d[0])}${d.length>1?" – "+fmt(d[d.length-1]):""} · ${d.length} gg${FULL.includes(r.tipo)||r.tipo==="CH"?"":" × "+r.h+"h"} · ${what}</div>${(()=>{if(r.st==="no"||r.tipo==="ST")return "";const c=conflicts(r.pid,d);return c.length?`<div class="warn">⚠ Sovrapposizione con ferie approvate — ${c.join(" · ")}</div>`:""})()}${btn}</div>`
     }).join(""):'<p class="muted">Nessuna richiesta in attesa. Quelle approvate restano sulla griglia: per revocarle o modificarle tocca la cella del giorno.</p>';
+    DRAWN.persone=drawSig("persone");
     $("reqs").querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const r=S.reqs.find(x=>x.id==b.dataset.r),a=b.dataset.a;
       if(a==="pdf")return makePdf(r);
       if(a==="del")return confirm2(b,()=>{S.reqs=S.reqs.filter(x=>x!==r);save();toast(me&&r.pid===me?"Richiesta ritirata":"Richiesta eliminata");render()});
@@ -2253,17 +2285,18 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
        ${ch.length?`<p class="nh">${ch.length} ${ch.length===1?"modifica oggi":"modifiche oggi"}</p><ul>${ch.slice(-6).reverse().map(l=>`<li>${nm(l.pid)} · ${l.txt}</li>`).join("")}</ul>`:""}`)
       +`<p class="muted nf2">${mine?`Anteprima per ${mine.name} (${lvName(mine)}). ${S.people.some(q=>q.id!==me&&isAppr(q.id))?"Ricevi le richieste di chi è al livello subito sotto, nei reparti che segui, e le modifiche che riguardano te e loro.":"Ricevi le modifiche ai tuoi turni e l'esito delle tue richieste."}`:"Vista amministratore: tutte le richieste e modifiche di oggi."}</p>`;
   }
-  if(tab==="mese"){
+  if(tab==="mese"&&!(sameDraw("mese")&&$("year").children.length)){
     const today=todayIso;let out="";const P0=me?person(me):null;
     const YR=repsOf(vis()).filter(r=>r.id!==-1);if(yrSel)yrSel=yrSel.filter(id=>YR.some(r=>r.id===id));if(yrSel&&!yrSel.length)yrSel=null;
     const yOn=id=>!yrSel||yrSel.includes(id);
     $("yreps").innerHTML=YR.length>1?`<span class="cl muted" style="font-size:12px;font-weight:600">Enti da mostrare</span>${YR.map(r=>`<label class="chip"><input type="checkbox" id="yr${r.id}" data-yr="${r.id}"${yOn(r.id)?" checked":""}>${esc(r.name)}</label>`).join("")}${yrSel?'<button class="ghost" id="yrall">Tutti</button>':""}`:"";
-    $("yreps").querySelectorAll("[data-yr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.yr;let a=yrSel?[...yrSel]:YR.map(r=>r.id);a=a.filter(x=>x!==id);if(c.checked)a.push(id);if(!a.length){c.checked=true;return toast("Lascia almeno un ente selezionato")}yrSel=a.length===YR.length?null:a;render()});
+    $("yreps").querySelectorAll("[data-yr]").forEach(c=>c.onchange=()=>{const id=+c.dataset.yr;let a=yrSel?[...yrSel]:YR.map(r=>r.id);a=a.filter(x=>x!==id);if(c.checked)a.push(id);if(!a.length){c.checked=true;return toast("Lascia almeno un ente selezionato")}yrSel=a.length===YR.length?null:a;renderSoon()});
     if($("yrall"))$("yrall").onclick=()=>{yrSel=null;render()};
     const YV=vis().filter(p=>yOn(p.rep));
+    const YF=[];
     for(let k=0;k<12;k++){
       const yy=y+Math.floor((m+k)/12),mm=(m+k)%12,nn=new Date(yy,mm+1,0).getDate();if(beforeApp(yy,mm))continue;
-      let c="LMMGVSD".split("").map(x=>`<div class="h">${x}</div>`).join("");
+      YF.push(el=>{let c="LMMGVSD".split("").map(x=>`<div class="h">${x}</div>`).join("");
       c+="<div></div>".repeat((new Date(yy,mm,1).getDay()+6)%7);
       for(let d=1;d<=nn;d++){
         const day=iso(yy,mm,d),cnt={M:0,P:0,G:0,SV:0,N:0},away=[];
@@ -2275,10 +2308,11 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
         const mc=P0?cellOf(P0,day):null,mt=mc?(mc.s==="R"&&!mc.r?"Riposo":(LAB[mc.txt]?mc.txt:mc.txt)):"";
         c+=`<div class="day${isWe(day)?" wk":""}${day===today?" today":""}"><b>${d}${S.fest.includes(day)?' <span class="muted">festivo</span>':isChiu(day)?' <span class="muted" style="color:#2563eb">chiusura aziendale</span>':""}</b>${mc?`<div class="mine ${mc.cls.replace("c ","")}" title="Il tuo turno: ${LAB[mc.s]||mt}">${mc.s==="R"&&!mc.r?"Riposo":mc.txt+" · "+(mc.r?TIPI[mc.r.tipo]||"":LAB[mc.s]||"")}</div>`:""}<div class="cnt">${Object.entries(cnt).filter(e=>e[1]).map(([k,v])=>`<span class="${k}">${k}${v}</span>`).join("")}</div>${away.map(a=>`<div class="who ${a[1]==="Q"?"":a[1]}">${a[0]}</div>`).join("")}${away.length?`<span class="more">${away.length} assenti</span>`:""}</div>`;
       }
-      out+=`<h3>${new Date(yy,mm,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"})}</h3><div class="cal">${c}</div>`;
+      el.style.minHeight="";el.innerHTML=c});
+      out+=`<h3>${new Date(yy,mm,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"})}</h3><div class="cal" style="min-height:560px"></div>`;
     }
     $("ytitle").textContent=P0?"Il tuo calendario · "+P0.name:"Calendario dei prossimi 12 mesi";
-    $("year").innerHTML=out;
+    $("year").innerHTML=out;lazyDraw("year",[...$("year").querySelectorAll(".cal")].map((el,i)=>[el,YF[i]]),"mese");DRAWN.mese=drawSig("mese");
   }
 
   if(tab==="com")comRender();
@@ -2331,7 +2365,8 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     $("hrp").querySelectorAll("[data-hp]").forEach(i=>i.onchange=()=>{hrSet(Y,{[i.dataset.hp]:+i.value||0});toast("Parametro "+Y+" salvato");render()});
     $("hrp").querySelectorAll("[data-hd]").forEach(i=>i.onchange=()=>{const v=i.value.trim();if(!v&&i.dataset.hd==="scad"){hrSet(Y,{scad:""});return render()}const m=/^(\d{1,2})\/(\d{1,2})$/.exec(v);if(!m)return toast("Scrivi la data come gg/mm");hrSet(Y,{[i.dataset.hd]:m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")});toast("Parametro "+Y+" salvato");render()})}
   }
-  if(tab==="ore"){
+  if(tab==="ore"&&!(sameDraw("ore")&&$("ore").rows.length)){
+    DRAWN.ore=drawSig("ore");
     const Y=oy;$("ylab").textContent=Y;
     $("yprev").onclick=()=>{if(oy<=APP0Y)return toast("L'app parte da ottobre "+APP0Y);oy--;render()};$("ynext").onclick=()=>{oy++;render()};
     if(oreOwn()){const p=person(me),t=totals(p,Y),f=v=>v?(+v.toFixed(2)).toLocaleString("it-IT"):"–",K=["fer","pend","mal","l104","ea","st","sw","ds","co","tr","cm"];
@@ -2344,7 +2379,7 @@ function render(){clrPC();if(LOGGED==="a"&&TFD.ready&&(TFD.kind!=="firebase"||TF
     let OR=null;try{OR=JSON.parse(localStorage.getItem("tf-orereps")||"null")}catch(e){}
     const selR=rps.filter(r=>!OR||OR.includes(r.id)).map(r=>r.id);
     $("orereps").innerHTML=rps.map(r=>`<label class="chk"><input type="checkbox" data-orr="${r.id}"${selR.includes(r.id)?" checked":""}> ${r.name}</label>`).join("")+(rps.length>1?`<button class="ghost" id="orall">Tutti</button><button class="ghost" id="ornone">Nessuno</button>`:"");
-    const setR=a=>{try{localStorage.setItem("tf-orereps",JSON.stringify(a))}catch(e){}render()};
+    const setR=a=>{try{localStorage.setItem("tf-orereps",JSON.stringify(a))}catch(e){}renderSoon()};
     $("orereps").querySelectorAll("[data-orr]").forEach(c=>c.onchange=()=>setR([...$("orereps").querySelectorAll("[data-orr]:checked")].map(x=>+x.dataset.orr)));
     if($("orall")){$("orall").onclick=()=>setR(rps.map(r=>r.id));$("ornone").onclick=()=>setR([])}
     const f=v=>v?(+v.toFixed(2)).toLocaleString("it-IT"):"–",K=["fer","pend","mal","l104","ea","st","sw","ds","co","tr","cm"],showM=true,edM=!me&&!ro;
@@ -2710,7 +2745,7 @@ function tfConfDraw(){
  if(tab!=="persone"||!all.length)return;
  $("rctitle").textContent="Regole: conflitti di "+new Date(cur.y,cur.m,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
  $("rconf").innerHTML=all.map(x=>`<div><strong>${esc(x.rep.name)}</strong>${x.list.length?`<ul class="cflist" style="margin-top:6px">${x.list.map(c=>`<li>${esc(fmt(c.d))} · ${esc(c.msg)}${c.sub?`<small>${esc(c.sub)}</small>`:""}</li>`).join("")}</ul>`:`<p class="muted">Nessun conflitto nel mese.</p>`}</div>`).join("")+`<p class="muted">Solo segnalazione: le regole attive non modificano i turni. Si impostano nella scheda Regole.</p>`;
- const g=$("grid");all.forEach(x=>x.list.filter(c=>c.pid).forEach(c=>{const t=g.querySelector(`td[data-p="${c.pid}"][data-d="${c.d}"]`);if(t)t.classList.add("cf")}));
+ const g=$("grid");CFS=new Set();all.forEach(x=>x.list.filter(c=>c.pid).forEach(c=>{CFS.add(c.pid+"|"+c.d);const t=g.querySelector(`td[data-p="${c.pid}"][data-d="${c.d}"]`);if(t)t.classList.add("cf")}));
 }
 
 /* ===== Scheda Regole: Globali (per reparto) ===== */
